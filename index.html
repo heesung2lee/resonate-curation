@@ -165,7 +165,7 @@ const I18N = {
 const STEPS = [
   { id:'dest', essential:true, title:{ko:'목적지',en:'Destination'}, q:{ko:'어디로 가시나요?',en:'Where are you heading?'},
     why:{ko:'국가·지역에 따라 준비물(ESTA/eTA)과 코스 선택이 완전히 달라집니다.',en:'Country and region decide entry formalities and which courses are available.'},
-    groups:[{id:'region', single:true, name:{ko:'국가·지역',en:'Country / region'}, opts:[
+    groups:[{id:'region', name:{ko:'국가·지역 (복수 가능)',en:'Country / region (any)'}, opts:[
       {id:'usa_ca',ko:'미국 · 캘리포니아',en:'US · California'},{id:'usa_nv',ko:'미국 · 네바다',en:'US · Nevada'},
       {id:'can_ab',ko:'캐나다 · 앨버타',en:'Canada · Alberta'},{id:'can_bc',ko:'캐나다 · BC',en:'Canada · BC'},
       {id:'kr',ko:'한국',en:'Korea'},{id:'undecided',ko:'아직 미정',en:'Not decided'}]},
@@ -179,7 +179,7 @@ const STEPS = [
     groups:[{id:'form', single:true, name:{ko:'형태',en:'Composition'}, opts:[
       {id:'solo',ko:'혼자',en:'Solo'},{id:'couple',ko:'커플',en:'Couple'},{id:'family',ko:'가족',en:'Family'},
       {id:'friends',ko:'친구·동호회',en:'Friends / club'},{id:'parents',ko:'부모님 동반',en:'With parents'},{id:'corporate',ko:'단체·기업',en:'Group / corporate'}]}],
-    follow:{ family:{id:'family_size', single:true, name:{ko:'가족 구성',en:'Family'}, opts:[
+    follow:{ family:{id:'family_size', name:{ko:'가족 구성',en:'Family'}, opts:[
         {id:'toddler',ko:'유아(0~3세)',en:'Toddler (0–3)'},{id:'kids',ko:'아이(4~9세)',en:'Kids (4–9)'},
         {id:'teen',ko:'청소년(10~17세)',en:'Teens (10–17)'},{id:'3gen',ko:'3세대(조부모 포함)',en:'Three generations'}]},
       couple:{id:'couple_golf', single:true, name:{ko:'골프 여부',en:'Golf'}, opts:[
@@ -203,9 +203,11 @@ const STEPS = [
     groups2:[{id:'level', single:true, name:{ko:'수준',en:'Level'}, opts:[
       {id:'l_new',ko:'처음',en:'First time'},{id:'l_100',ko:'초급(100타 이상)',en:'Beginner (100+)'},
       {id:'l_90',ko:'중급(90타대)',en:'Intermediate (90s)'},{id:'l_80',ko:'상급(80타 이하)',en:'Advanced (under 80)'},{id:'l_pro',ko:'프로·선수',en:'Professional'}]},
-      {id:'play', single:true, name:{ko:'플레이 방식',en:'Style of play'}, opts:[
-      {id:'cart',ko:'카트',en:'Cart'},{id:'walk',ko:'도보',en:'Walking'},{id:'caddie',ko:'캐디 동반',en:'With caddie'},
-      {id:'resort',ko:'리조트 코스 위주',en:'Resort courses'},{id:'challenge',ko:'도전적인 코스',en:'Challenging courses'}]}],
+      {id:'move', single:true, name:{ko:'코스에서 이동',en:'Getting around the course'}, opts:[
+      {id:'cart',ko:'카트',en:'Cart'},{id:'walk',ko:'도보',en:'Walking'},{id:'caddie',ko:'캐디 동반',en:'With caddie'}]},
+      {id:'course_type', name:{ko:'코스 성향 (복수 가능)',en:'Course character (any)'}, opts:[
+      {id:'resort_course',ko:'리조트형',en:'Resort-style'},{id:'challenging',ko:'도전적',en:'Challenging'},
+      {id:'scenic',ko:'경치 중심',en:'Scenic'},{id:'accessible',ko:'접근성 좋은',en:'Easy access'}]}],
     follow:{ l_new:{id:'start_support', single:true, name:{ko:'시작 지원',en:'Getting started'}, opts:[
       {id:'lesson',ko:'레슨 동반',en:'With a lesson'},{id:'practice',ko:'연습 라운드 1회',en:'One practice round'}]} } },
 
@@ -248,8 +250,9 @@ const STEPS = [
       {id:'longdrive',ko:'장거리 이동 어려움',en:'Long drives difficult'},{id:'heights',ko:'고소공포',en:'Fear of heights'},
       {id:'hospital',ko:'병원 접근성 중요',en:'Hospital access matters'}]},
       {id:'living', name:{ko:'생활',en:'Everyday'}, opts:[
-      {id:'pet',ko:'반려동물',en:'Pets'},{id:'smoking',ko:'흡연',en:'Smoking'},{id:'nonsmoking',ko:'금연',en:'Non-smoking'},
-      {id:'quiet',ko:'조용한 숙소 선호',en:'Quiet stay'}]}]},
+      {id:'pet',ko:'반려동물',en:'Pets'}]},
+      {id:'smoke', single:true, name:{ko:'흡연 여부',en:'Smoking'}, opts:[
+      {id:'smoking',ko:'흡연',en:'Smoking'},{id:'nonsmoking',ko:'금연',en:'Non-smoking'},{id:'smoke_any',ko:'무관',en:'No preference'}]}]},
 
   { id:'stay', title:{ko:'숙소',en:'Accommodation'}, q:{ko:'숙소는 어떤 분위기가 좋으세요?',en:'What kind of place would you like?'},
     why:{ko:'등급·위치·객실 구성이 예산과 동선에 직접 영향을 줍니다.',en:'Tier, location and room setup drive budget and driving time.'},
@@ -304,7 +307,7 @@ const STEPS = [
 /* 설계안: 우선순위 규칙 — 먼저 매칭된 값이 이긴다(덮어쓰기 금지) */
 const PLAN_RULES = [
   { when:s=>s.has('wheelchair'), add:{transport:'lift_car',course:'cart_only'} },
-  { when:s=>s.has('transfer')||s.has('t1'), add:{course:'close'} },
+  { when:s=>s.has('t1'), add:{course:'close'} },
   { when:s=>s.has('t3'), add:{course:'wider'} },
   { when:s=>s.has('rental'), add:{transport:'self_drive'} },
   { when:s=>s.has('chauffeur')||s.has('car'), add:{transport:'car'} },
@@ -320,10 +323,12 @@ const PLAN_RULES = [
   { when:s=>s.has('vegan')||s.has('veg'), add:{dining:'veg'} },
   { when:s=>s.has('heights'), add:{course:'no_cliff'} },
   { when:s=>s.has('summer')&&s.has('desert'), add:{season:'oct_apr'} },
+  { when:s=>s.has('winter')&&(s.has('can_ab')||s.has('rockies')), add:{season:'winter_rockies'} },
   { when:s=>s.has('winery'), add:{dining:'winery'} },
   { when:s=>s.has('concierge'), add:{service:'full'} },
   { when:s=>s.has('full'), add:{pace:'three_a_day'} },
   { when:s=>s.has('easy'), add:{pace:'one_two'} },
+  { when:s=>s.has('air_inc')&&s.has('biz'), add:{flight:'business_included'} },
   { when:s=>s.has('air_inc'), add:{flight:'included'} },
   { when:s=>s.has('air_out'), add:{flight:'ground_only'} },
   { when:s=>s.has('biz'), add:{flight:'business'} },
@@ -335,18 +340,18 @@ const PLAN_TEXT = {
       stay:{resort_kids:'리조트(수영장·키즈)',resort:'리조트',_:'5성 또는 리조트'},
       dining:{book_ahead:'예약 오픈일에 맞춰 확정',halal:'할랄 인증 식당 우선',veg:'채식 메뉴 확인된 식당',winery:'와이너리 예약 동반',three_meals:'1일 3식 기준 구성',_:'취향 1개 + 제약 반영'},
       transport:{car_wide:'전용 차량(넓은 좌석)',lift_car:'리프트 차량',self_drive:'렌터카(국제면허 필요)',car:'차량 + 기사',_:'카트 · 필요 시 전용 차량'},
-      season:{oct_apr:'10~4월 권장(여름 회피)',_:'계절 조건 확인'},
+      season:{oct_apr:'10~4월 권장(여름 회피)',winter_rockies:'로키는 겨울 휴장·도로 통제 확인',_:'계절 조건 확인'},
       service:{full:'식당·티켓·에스코트 포함',_:'스탠다드'},
-      flight:{included:'항공 포함 견적',ground_only:'항공 제외(지상비만)',business:'비즈니스 좌석 기준',_:'상담 후 결정'} },
+      flight:{included:'항공 포함 견적',ground_only:'항공 제외(지상비만)',business:'비즈니스 좌석 기준',business_included:'항공 포함 · 비즈니스 좌석',_:'상담 후 결정'} },
   en:{ pace:{short:'Short drives · one highlight a day',morning:'Morning activity · free afternoon',rest:'Rest days included',golf_heavy:'Golf-first · minimal sightseeing',
         sight_food:'Sightseeing & dining led',early_start:'Rounds scheduled in the morning',three_a_day:'Two to three activities a day',one_two:'One or two activities a day',_:'One or two highlights a day'},
       course:{close:'Courses within a one-hour drive',wider:'Wider choice of courses',none:'No golf courses',cart_only:'Cart-only courses',no_cliff:'No cliff-top or high courses',_:'Courses with short transfers'},
       stay:{resort_kids:'Resort with pool & kids club',resort:'Resort',_:'5-star or resort'},
       dining:{book_ahead:'Lock dining on release day',halal:'Halal-certified restaurants first',veg:'Confirmed vegetarian menus',winery:'Winery visits booked',three_meals:'Built around three meals a day',_:'One preference plus dietary needs'},
       transport:{car_wide:'Private car with extra room',lift_car:'Wheelchair-accessible vehicle',self_drive:'Rental car (IDP required)',car:'Car with driver',_:'Cart; private car if needed'},
-      season:{oct_apr:'October–April (avoid summer)',_:'Check seasonal conditions'},
+      season:{oct_apr:'October–April (avoid summer)',winter_rockies:'Rockies closed in winter — check road access',_:'Check seasonal conditions'},
       service:{full:'Dining, tickets and escort included',_:'Standard'},
-      flight:{included:'Flights included',ground_only:'Ground only',business:'Business class',_:'Decided after consultation'} }
+      flight:{included:'Flights included',ground_only:'Ground only',business:'Business class',business_included:'Flights included · business class',_:'Decided after consultation'} }
 };
 
 /* 충돌: ids = 배지 표시 대상 */
@@ -375,14 +380,20 @@ const WARN_RULES = [
     ko:'여름 + 사막 — 낮 기온이 매우 높습니다. 일정을 이른 시간으로.',en:'Summer in the desert — start early, avoid midday heat.' },
   { when:s=>s.has('walk')&&s.has('t3'), ids:['walk','t3'],
     ko:'도보 플레이 + 3시간 이상 이동 — 하루가 너무 길어집니다.',en:'Walking rounds plus 3-hour transfers — the day gets too long.' },
-  { when:s=>s.has('air_inc')&&s.has('air_out'), ids:['air_inc','air_out'],
-    ko:'항공 포함/제외가 동시에 선택될 수 없습니다.',en:'Flights cannot be both included and excluded.' },
+  { when:s=>s.has('noalcohol')&&s.has('wine'), ids:['noalcohol','wine'],
+    ko:'무알콜 + 와인 다이닝 — 와인 페어링 없는 다이닝으로 조정하세요.',en:'No alcohol plus wine dining — choose dining without pairings.' },
+  { when:s=>s.has('b300')&&(s.has('concierge')||s.has('private')), ids:['b300','concierge','private'],
+    ko:'예산 300만원 이하 + 프라이빗/풀컨시어지 — 서비스 수준을 낮추거나 예산을 올려야 합니다.',en:'Under ₩3M with private or concierge — lower service or raise budget.' },
+  { when:s=>s.has('winter')&&(s.has('can_ab')||s.has('rockies')), ids:['winter','can_ab','rockies'],
+    ko:'겨울 + 로키 — 많은 코스가 휴장하고 산길 통제가 있습니다.',en:'Winter in the Rockies — courses close and roads are restricted.' },
+  { when:s=>s.has('longdrive')&&s.has('t3'), ids:['longdrive','t3'],
+    ko:'장거리 이동 어려움 + 3시간 이상 허용 — 조건이 반대입니다.',en:'Long drives difficult, yet 3-hour transfers allowed — contradictory.' },
 ];
 
 /* 준비물: 목적지 기반 */
 const PREP_RULES = [
   { when:s=>s.has('usa_ca')||s.has('usa_nv'), ko:'ESTA 사전 신청 (미국)', en:'ESTA application (US)' },
-  { when:s=>s.has('can_ab')||s.has('can_bc'), ko:'eTA 사전 신청 (캐나다)', en:'eTA application (Canada)' },
+  { when:s=>s.has('can_ab')||s.has('can_bc'), ko:'eTA 사전 신청 (캐나다 · 항공편 이용 시)', en:'eTA application (Canada, when flying)' },
   { when:s=>s.has('kr'), ko:'신분증·국내선 이용 시 신분 확인', en:'ID for domestic flights in Korea' },
   { when:s=>s.has('r1')||s.has('r3')||s.has('r5'), ko:'골프클럽·골프화 (렌탈은 사전 예약)', en:'Golf clubs & shoes (rentals pre-booked)' },
   { when:s=>s.has('r5'), ko:'여분 장갑·공 (라운드 수만큼)', en:'Spare gloves and balls for each round' },
@@ -397,13 +408,13 @@ const PREP_RULES = [
   { when:s=>s.has('rental'), ko:'국제운전면허증 (렌터카 픽업 시 필요)', en:'International Driving Permit (for rental pickup)' },
   { when:s=>s.has('3gen')||s.has('parents'), ko:'상비약·처방약 (영문 처방전 권장)', en:'Regular and prescription medicines (English prescription advised)' },
   { when:s=>s.has('onsen')||s.has('spa'), ko:'수영복·여벌 옷', en:'Swimwear and a change of clothes' },
-  { when:()=>true, ko:'여권 유효기간 6개월 이상 확인', en:'Passport valid for at least six months' },
+  { when:s=>!s.has('kr'), ko:'여권 유효기간 6개월 이상 확인', en:'Passport valid for at least six months' },
   { when:()=>true, ko:'여행자보험 가입 (미국·캐나다 의료비 대비)', en:'Travel insurance (medical costs in the US and Canada are high)' },
 ];
 
 /* 확인 필요 */
 const PENDING_RULES = [
-  { when:s=>s.has('r0')===false, ko:'라운드별 티타임 가능 여부', en:'Tee-time availability for each round' },
+  { when:s=>s.has('r1')||s.has('r3')||s.has('r5'), ko:'라운드별 티타임 가능 여부', en:'Tee-time availability for each round' },
   { when:s=>s.has('fine'), ko:'레스토랑 예약 오픈일·복장 규정', en:'Restaurant release dates and dress codes' },
   { when:s=>s.has('toddler')||s.has('kids'), ko:'차량 카시트·리조트 키즈 프로그램 운영 여부', en:'Child seats and resort kids programme' },
   { when:s=>s.has('wheelchair'), ko:'카트 전용 코스·리프트 차량 확정', en:'Cart-only courses and lift-equipped vehicle' },
@@ -419,7 +430,7 @@ const PENDING_RULES = [
 const PRESETS = {
   couple:{keys:['dest|region|usa_ca','party|form|couple','party|couple_golf|both_golf','golf|rounds|r3','golf|level|l_90','golf|teetime|anytime','interest|theme|winery','food|taste|wine','stay|tier|s5','budget|budget|b800']},
   family:{keys:['dest|region|usa_ca','party|form|family','party|family_size|toddler','party|family_size|3gen','golf|rounds|r1','nongolfer|program|nature','care|mobility|stroller','stay|tier|resort','stay|loc|seaside','stay|room|family_room']},
-  golf4:{keys:['dest|region|usa_nv','party|form|friends','party|friends_size|2to4','golf|golfers|g4','golf|rounds|r5','golf|level|l_80','golf|play|challenge','golf|teetime|early','stay|loc|oncourse']},
+  golf4:{keys:['dest|region|usa_nv','party|form|friends','party|friends_size|2to4','golf|golfers|g4','golf|rounds|r5','golf|level|l_80','golf|course_type|challenging','golf|teetime|early','stay|loc|oncourse']},
   foodie:{keys:['dest|region|usa_ca','party|form|couple','golf|rounds|r1','food|taste|fine','food|taste|wine','interest|theme|winery','interest|intensity|easy','budget|service|concierge']},
 };
 
@@ -486,6 +497,11 @@ function chipEl(text, step, group, opt){
     if(on){
       state.delete(key);
     }else{
+      if(opt.id==='undecided'){
+        [...state].forEach(k=>{ const [c,g]=k.split('|'); if(c===step.id&&g===group.id) state.delete(k); });
+      }else if(group.id==='region'){
+        [...state].forEach(k=>{ const [c,g,o]=k.split('|'); if(c===step.id&&g==='region'&&o==='undecided') state.delete(k); });
+      }
       if(group.single){
         /* 단일선택: 같은 그룹의 다른 선택과 그 하위 선택 제거 */
         [...state].forEach(k=>{
@@ -495,11 +511,13 @@ function chipEl(text, step, group, opt){
       }
       state.add(key);
     }
+    b.setAttribute('aria-pressed', state.has(key) ? 'true' : 'false');
     save();
     const stepNow=STEPS[stepIdx];
     const isParent=!!(stepNow&&stepNow.follow&&stepNow.follow[opt.id]);
     const affectsFlow = stepNow && (stepNow.id==='golf' && group.id==='rounds');
-    if(isParent||affectsFlow||group.single) renderStep(); else renderAuto();
+    const destRegion = !!(stepNow && stepNow.id==='dest' && group.id==='region');
+    if(isParent||affectsFlow||group.single||destRegion) renderStep(); else renderAuto();
   });
   return b;
 }
@@ -525,18 +543,29 @@ function renderStep(){
   stepView.append(top,q,why);
 
   const groups=document.createElement('div'); groups.className='groups';
+  const CITY_BY_REGION={ usa_ca:['la','sd','ps'], usa_nv:['lv'], can_ab:['rockies'], can_bc:['rockies'], kr:['seoul'], undecided:null };
   const addGroup=(g)=>{
+    if(step.id==='when' && g.id==='cabin' && optIds('when').includes('air_out')) return;
+    let opts=g.opts;
+    if(step.id==='dest' && g.id==='city'){
+      const regs=optIds('dest'); const allow=new Set();
+      let all=false;
+      regs.forEach(r=>{ const list=CITY_BY_REGION[r]; if(list===null||list===undefined) all=true; else list.forEach(x=>allow.add(x)); });
+      if(!regs.length) all=true;
+      opts=all?g.opts:g.opts.filter(o=>allow.has(o.id));
+    }
     const gd=document.createElement('div'); gd.className='grp';
     const h=document.createElement('h3'); h.textContent=L(g.name);
     const hint=document.createElement('small'); hint.textContent=g.single?T('single'):T('multi'); h.appendChild(hint);
     gd.appendChild(h);
     const chips=document.createElement('div'); chips.className='chips';
-    g.opts.forEach(o=>chips.appendChild(chipEl(L(o),step,g,o)));
+    const g2={ ...g, opts };
+    g2.opts.forEach(o=>chips.appendChild(chipEl(L(o),step,g2,o)));
     gd.appendChild(chips); groups.appendChild(gd);
   };
 
-  step.groups.forEach(addGroup);
   const noGolf=optIds('golf').includes('r0');
+  step.groups.forEach(g=>{ if(step.id==='golf'&&noGolf&&(g.id==='golfers'||g.id==='teetime')) return; addGroup(g); });
   (step.groups2||[]).forEach(g=>{ if(noGolf&&(g.id==='level'||g.id==='play')) return; addGroup(g); });
   Object.entries(step.follow||{}).forEach(([parent,cfg])=>{ if(optIds(step.id).includes(parent)) addGroup(cfg); });
   stepView.appendChild(groups);
