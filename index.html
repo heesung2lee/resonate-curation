@@ -571,7 +571,7 @@ function renderStep(){
 
   const noGolf=optIds('golf').includes('r0');
   step.groups.forEach(g=>{ if(step.id==='golf'&&noGolf&&(g.id==='golfers'||g.id==='teetime')) return; addGroup(g); });
-  (step.groups2||[]).forEach(g=>{ if(noGolf&&(g.id==='level'||g.id==='play')) return; addGroup(g); });
+  (step.groups2||[]).forEach(g=>{ if(noGolf&&(g.id==='level'||g.id==='move'||g.id==='course_type')) return; addGroup(g); });
   Object.entries(step.follow||{}).forEach(([parent,cfg])=>{ if(optIds(step.id).includes(parent)) addGroup(cfg); });
   stepView.appendChild(groups);
 
