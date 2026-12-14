@@ -165,11 +165,11 @@ const I18N = {
 const STEPS = [
   { id:'dest', essential:true, title:{ko:'목적지',en:'Destination'}, q:{ko:'어디로 가시나요?',en:'Where are you heading?'},
     why:{ko:'국가·지역에 따라 준비물(ESTA/eTA)과 코스 선택이 완전히 달라집니다.',en:'Country and region decide entry formalities and which courses are available.'},
-    groups:[{id:'region', name:{ko:'국가·지역 (복수 가능)',en:'Country / region (any)'}, opts:[
+    groups:[{id:'region', name:{ko:'국가·지역',en:'Country / region'}, opts:[
       {id:'usa_ca',ko:'미국 · 캘리포니아',en:'US · California'},{id:'usa_nv',ko:'미국 · 네바다',en:'US · Nevada'},
       {id:'can_ab',ko:'캐나다 · 앨버타',en:'Canada · Alberta'},{id:'can_bc',ko:'캐나다 · BC',en:'Canada · BC'},
       {id:'kr',ko:'한국',en:'Korea'},{id:'undecided',ko:'아직 미정',en:'Not decided'}]},
-      {id:'city', name:{ko:'권역 (복수 가능)',en:'Area (any)'}, opts:[
+      {id:'city', name:{ko:'권역',en:'Area'}, opts:[
       {id:'la',ko:'LA·오렌지카운티',en:'LA & Orange County'},{id:'sd',ko:'샌디에이고',en:'San Diego'},
       {id:'ps',ko:'팜스프링스',en:'Palm Springs'},{id:'lv',ko:'라스베이거스',en:'Las Vegas'},
       {id:'rockies',ko:'밴프·로키',en:'Banff & Rockies'},{id:'seoul',ko:'서울·수도권',en:'Seoul'}]}]},
@@ -205,7 +205,7 @@ const STEPS = [
       {id:'l_90',ko:'중급(90타대)',en:'Intermediate (90s)'},{id:'l_80',ko:'상급(80타 이하)',en:'Advanced (under 80)'},{id:'l_pro',ko:'프로·선수',en:'Professional'}]},
       {id:'move', single:true, name:{ko:'코스에서 이동',en:'Getting around the course'}, opts:[
       {id:'cart',ko:'카트',en:'Cart'},{id:'walk',ko:'도보',en:'Walking'},{id:'caddie',ko:'캐디 동반',en:'With caddie'}]},
-      {id:'course_type', name:{ko:'코스 성향 (복수 가능)',en:'Course character (any)'}, opts:[
+      {id:'course_type', name:{ko:'코스 성향',en:'Course character'}, opts:[
       {id:'resort_course',ko:'리조트형',en:'Resort-style'},{id:'challenging',ko:'도전적',en:'Challenging'},
       {id:'scenic',ko:'경치 중심',en:'Scenic'},{id:'accessible',ko:'접근성 좋은',en:'Easy access'}]}],
     follow:{ l_new:{id:'start_support', single:true, name:{ko:'시작 지원',en:'Getting started'}, opts:[
