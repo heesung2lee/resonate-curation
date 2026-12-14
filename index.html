@@ -140,7 +140,7 @@ const I18N = {
     memoLabel:'추가로 알려주실 것 (선택)', memoPh:'예: 2일차 오후는 휴식 희망, 특정 코스 요청',
     notes:'추가 요청', clientNote:'상담원과 함께 조정할 항목', confirmTitle:'확인 필요',
     resetConfirm:'모든 선택과 메모를 지울까요?', presetConfirm:'프리셋을 적용하면 현재 선택과 메모가 지워집니다. 계속할까요?',
-    printTitle:'CURATION BRIEF', memoLangNote:'(원문 언어로 기재)' },
+    printTitle:'CURATION BRIEF', memoLangNote:'(원문 언어로 기재)', prep:'준비물 체크리스트', pending:'상담 때 확인할 항목', modeAdvisor:'상담원용', modeClient:'고객용' },
   en:{ title:'Client curation interview',
     lead:'Answer the questions and we will draft an itinerary shape, a preparation list and a brief for your advisor. Not sure? Tap “Recommend for me”.',
     presets:['First-time couple','Three-generation family','Four golfers only','Food-led trip','Start over'],
@@ -159,7 +159,7 @@ const I18N = {
     memoLabel:'Anything else? (optional)', memoPh:'e.g. free afternoon on day two, a specific course in mind',
     notes:'Additional notes', clientNote:'To adjust with your advisor', confirmTitle:'To confirm',
     resetConfirm:'Clear all selections and notes?', presetConfirm:'Applying a preset clears your current selections and notes. Continue?',
-    printTitle:'CURATION BRIEF', memoLangNote:'(original language)' }
+    printTitle:'CURATION BRIEF', memoLangNote:'(original language)', prep:'What to prepare', pending:'To confirm', modeAdvisor:'Advisor', modeClient:'Client' }
 };
 
 const STEPS = [
@@ -172,7 +172,8 @@ const STEPS = [
       {id:'city', name:{ko:'권역',en:'Area'}, opts:[
       {id:'la',ko:'LA·오렌지카운티',en:'LA & Orange County'},{id:'sd',ko:'샌디에이고',en:'San Diego'},
       {id:'ps',ko:'팜스프링스',en:'Palm Springs'},{id:'lv',ko:'라스베이거스',en:'Las Vegas'},
-      {id:'rockies',ko:'밴프·로키',en:'Banff & Rockies'},{id:'seoul',ko:'서울·수도권',en:'Seoul'}]}]},
+      {id:'rockies',ko:'밴프·로키',en:'Banff & Rockies'},{id:'vancouver',ko:'밴쿠버',en:'Vancouver'},
+      {id:'seoul',ko:'서울·수도권',en:'Seoul'},{id:'jeju',ko:'제주',en:'Jeju'}]}]},
 
   { id:'party', essential:true, title:{ko:'동행 구성',en:'Party'}, q:{ko:'누구와 함께 오시나요?',en:'Who is travelling?'},
     why:{ko:'동행 구성에 따라 일정 리듬과 숙소·차량이 달라집니다.',en:'Party composition drives pace, accommodation and vehicles.'},
@@ -528,7 +529,7 @@ function renderStep(){
   stepView.hidden=false; reviewView.hidden=true;
   stepView.replaceChildren();
   progressTxt.textContent=`${stepIdx+1} / ${STEPS.length}`;
-  barFill.style.width=((stepIdx)/STEPS.length*100)+'%';
+  barFill.style.width=(((stepIdx+1)/STEPS.length)*100)+'%';
 
   const top=document.createElement('div'); top.className='step-top';
   const n=document.createElement('span'); n.className='step-n'; n.textContent=String(stepIdx+1);
@@ -543,19 +544,23 @@ function renderStep(){
   stepView.append(top,q,why);
 
   const groups=document.createElement('div'); groups.className='groups';
-  const CITY_BY_REGION={ usa_ca:['la','sd','ps'], usa_nv:['lv'], can_ab:['rockies'], can_bc:['rockies'], kr:['seoul'], undecided:null };
+  const CITY_BY_REGION={ usa_ca:['la','sd','ps'], usa_nv:['lv'], can_ab:['rockies'], can_bc:['rockies','vancouver'], kr:['seoul','jeju'], undecided:null };
   const addGroup=(g)=>{
     if(step.id==='when' && g.id==='cabin' && optIds('when').includes('air_out')) return;
     let opts=g.opts;
     if(step.id==='dest' && g.id==='city'){
-      const regs=optIds('dest'); const allow=new Set();
+      const regs=optIds('dest');
+      if(regs.length===1 && regs[0]==='undecided') return;   /* 미정만 고르면 도시 질문 숨김 */
+      const allow=new Set();
       let all=false;
       regs.forEach(r=>{ const list=CITY_BY_REGION[r]; if(list===null||list===undefined) all=true; else list.forEach(x=>allow.add(x)); });
       if(!regs.length) all=true;
       opts=all?g.opts:g.opts.filter(o=>allow.has(o.id));
     }
     const gd=document.createElement('div'); gd.className='grp';
-    const h=document.createElement('h3'); h.textContent=L(g.name);
+    let gname=L(g.name);
+    if(step.id==='budget'&&g.id==='budget'){ const air=optIds('when'); gname=air.includes('air_inc')?(lang==='ko'?'인당 예산 (항공 포함)':'Per person (incl. flights)'):(lang==='ko'?'인당 예산 (지상비 기준)':'Per person (ground only)'); }
+    const h=document.createElement('h3'); h.textContent=gname;
     const hint=document.createElement('small'); hint.textContent=g.single?T('single'):T('multi'); h.appendChild(hint);
     gd.appendChild(h);
     const chips=document.createElement('div'); chips.className='chips';
@@ -639,7 +644,7 @@ function top0(){ try{ window.scrollTo({top:0,behavior:'instant'}); }catch(e){} }
 function applyRecommendation(step){
   const rec={
     dest:['dest|region|undecided'],
-    golf:['golf|level|l_90','golf|play|cart','golf|teetime|anytime'],
+    golf:['golf|level|l_90','golf|move|cart','golf|teetime|anytime'],
     food:['food|taste|casual','food|meals|mflex'],
     interest:['interest|intensity|normal'],
     stay:['stay|tier|s5','stay|loc|downtown','stay|room|twin','stay|breakfast|bf_any'],
@@ -681,6 +686,19 @@ function renderAuto(){
 /* 설계안: 키별 첫 매칭 우선 */
 function buildPlan(){
   const s=allOpts(); const applied={};
+  /* 코스: 골프 0회 > 보행보조 > 이동 1시간 > 기본 */
+  if(s.has('r0')) applied.course='none';
+  else if(s.has('wheelchair')) applied.course='cart_only';
+  else if(s.has('t1')) applied.course='close';
+  else if(s.has('t3')) applied.course='wider';
+  else if(s.has('heights')) applied.course='no_cliff';
+  /* 리듬: 유아 > 아이 > 라운드5+ > 3세대 > 강도 */
+  if(s.has('toddler')) applied.pace='short';
+  else if(s.has('kids')) applied.pace='morning';
+  else if(s.has('r5')) applied.pace='golf_heavy';
+  else if(s.has('3gen')) applied.pace='rest';
+  else if(s.has('full')) applied.pace='three_a_day';
+  else if(s.has('easy')) applied.pace='one_two';
   PLAN_RULES.forEach(r=>{ try{ if(!r.when(s)) return; Object.keys(r.add).forEach(k=>{ if(applied[k]===undefined) applied[k]=r.add[k]; }); }catch(e){} });
   const out={};
   ['pace','course','stay','dining','transport','season','service','flight'].forEach(k=>{
