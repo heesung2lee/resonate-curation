@@ -790,17 +790,14 @@ function showReview(){
 
   /* 체크 포인트: 상담원=전체, 고객=조정 항목 */
   const warns=buildWarns();
-  const wbox=document.createElement('div'); wbox.className='rev-block';
-  const wh=document.createElement('h2'); wh.textContent=briefMode==='advisor'?T('checks'):T('clientNote'); wbox.appendChild(wh);
   if(warns.length){
+    const wbox=document.createElement('div'); wbox.className='rev-block';
+    const wh=document.createElement('h2'); wh.textContent=briefMode==='advisor'?T('checks'):T('clientNote'); wbox.appendChild(wh);
     const ul=document.createElement('ul'); ul.className='warns';
     warns.forEach(w=>{ const li=document.createElement('li'); li.textContent='⚠️ '+L(w); ul.appendChild(li); });
     wbox.appendChild(ul);
-  } else {
-    const p=document.createElement('p'); p.textContent=T('noConflict'); p.style.margin='0'; p.style.color='var(--ok)';
-    wbox.appendChild(p);
+    reviewView.appendChild(wbox);
   }
-  reviewView.appendChild(wbox);
 
   /* 중요 참고사항 */
   const refs=buildRefs();
