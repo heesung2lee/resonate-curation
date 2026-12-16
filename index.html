@@ -293,7 +293,7 @@ const STEPS = [
 
   { id:'budget', title:{ko:'예산·서비스',en:'Budget & service'}, q:{ko:'예산과 서비스 수준은?',en:'Budget and level of service?'},
     why:{ko:'같은 일정도 예산·서비스 수준에 따라 구성이 달라집니다.',en:'The same itinerary changes with budget and service level.'},
-    groups:[{id:'budget', single:true, name:{ko:'인당 예산 (항공 별도)',en:'Per person (excl. flights)'}, opts:[
+    groups:[{id:'budget', single:true, name:{ko:'인당 예산',en:'Budget per person'}, opts:[
       {id:'b300',ko:'300만원 이하',en:'Up to ₩3M'},{id:'b500',ko:'300~500만원',en:'₩3–5M'},
       {id:'b800',ko:'500~800만원',en:'₩5–8M'},{id:'b800p',ko:'800만원 이상',en:'₩8M+'}]},
       {id:'service', single:true, name:{ko:'서비스 수준',en:'Service'}, opts:[
@@ -581,10 +581,7 @@ function renderStep(){
       opts=all?g.opts:g.opts.filter(o=>allow.has(o.id));
     }
     const gd=document.createElement('div'); gd.className='grp';
-    let gname=L(g.name);
-    if(step.id==='budget'&&g.id==='budget'){ const air=optIds('when'); gname=air.includes('air_inc')?(lang==='ko'?'인당 예산 (항공 포함)':'Per person (incl. flights)'):(lang==='ko'?'인당 예산 (지상비 기준)':'Per person (ground only)'); }
-    const h=document.createElement('h3'); h.textContent=gname;
-    const hint=document.createElement('small'); hint.textContent=g.single?T('single'):T('multi'); h.appendChild(hint);
+    const h=document.createElement('h3'); h.textContent=L(g.name);
     gd.appendChild(h);
     const chips=document.createElement('div'); chips.className='chips';
     const g2={ ...g, opts };
