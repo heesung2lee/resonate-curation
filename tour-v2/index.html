@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko" data-lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonate Tour — 샘플 리뉴얼 (v2)</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root{
+    --paper:#FAF8F3; --ink:#15202B; --muted:#616B7A; --line:#E3DED2;
+    --navy:#16213e; --gold:#8a6a12; --gold-soft:#D9B45F; --soft:#F2EFE6;
+    --r:16px; --max:1120px;
+    --serif:'Playfair Display','Noto Serif KR',Georgia,serif;
+    --sans:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 var(--sans)}
+  a{color:inherit}
+  img{max-width:100%}
+  button{font-family:inherit}
+  :focus-visible{outline:3px solid rgba(22,33,62,.3);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* ── header ── */
+  header{position:sticky;top:0;z-index:50;background:rgba(250,248,243,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .hrow{display:flex;align-items:center;gap:18px;min-height:64px;padding-top:8px;padding-bottom:8px}
+  .logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;min-height:44px}
+  .logo b{font-family:var(--serif);font-weight:600;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
+  .logo{flex:0 0 auto}
+  .logo small{display:block;font:500 12px/1 var(--sans);letter-spacing:.18em;color:var(--muted)}
+  nav.main{display:flex;gap:2px;margin-left:auto}
+  nav.main a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;color:var(--muted);text-decoration:none;border-radius:10px}
+  nav.main a:hover{color:var(--ink)}
+  .lang{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#fff}
+  .lang button{appearance:none;border:0;background:#fff;padding:8px 12px;min-height:40px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .lang button[aria-pressed="true"]{background:var(--navy);color:#fff;font-weight:700}
+  .burger{display:none;appearance:none;border:1px solid var(--line);background:#fff;border-radius:10px;min-width:44px;min-height:44px;font-size:18px}
+  @media(max-width:820px){ nav.main{display:none} .burger{display:inline-flex;align-items:center;justify-content:center;margin-left:auto} }
+  @media(max-width:480px){
+    .hrow{gap:8px}
+    .logo b{font-size:14px;letter-spacing:-.01em}
+    .logo small{display:none}
+    .lang button{padding:7px 10px;min-height:38px;font-size:11.5px}
+  }
+  .sheet{display:none;border-top:1px solid var(--line);padding:10px 22px 18px}
+  .sheet.open{display:block}
+  .sheet a{display:flex;align-items:center;min-height:48px;border-bottom:1px solid var(--line);text-decoration:none;font-size:15px}
+  .sheet a:last-child{border-bottom:0}
+
+  /* ── hero ── */
+  .hero{padding:84px 0 70px;position:relative;overflow:hidden}
+  .hero:before{content:"";position:absolute;right:-18%;top:-30%;width:70vw;height:70vw;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(217,180,95,.16),transparent 70%);pointer-events:none}
+  .eyebrow{font:600 12px/1 var(--sans);letter-spacing:.22em;color:var(--gold);text-transform:uppercase;margin:0 0 18px}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(34px,7.2vw,68px);line-height:1.14;letter-spacing:-.02em;margin:0 0 20px;max-width:13ch}
+  h1 em{font-style:normal;color:var(--gold)}
+  .sub{font-size:clamp(15px,2.2vw,19px);color:var(--muted);max-width:46ch;margin:0 0 30px}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:12px;
+    font:700 14.5px/1.3 var(--sans);text-decoration:none;border:1.5px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--navy)}
+  .btn.kakao{background:#FEE500;border-color:#FEE500;color:#3C1E1E}
+
+  /* ── sections ── */
+  section.blk{padding:64px 0;border-top:1px solid var(--line)}
+  .sechead{display:flex;align-items:baseline;gap:14px;margin:0 0 26px;flex-wrap:wrap}
+  .sechead h2{font-family:var(--serif);font-weight:600;font-size:clamp(22px,3.6vw,32px);letter-spacing:-.02em;margin:0}
+  .sechead small{font:600 12px/1 var(--sans);letter-spacing:.18em;color:var(--gold);text-transform:uppercase}
+  .grid{display:grid;gap:14px}
+  .promise{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .pcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px 20px 18px;position:relative}
+  .pcard:before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:2px;background:linear-gradient(180deg,var(--gold-soft),rgba(217,180,95,.15));border-radius:2px}
+  .pcard .n{font:700 12px/1 var(--sans);letter-spacing:.16em;color:var(--gold);margin-bottom:8px}
+  .pcard h3{font-size:16.5px;margin:0 0 6px;letter-spacing:-.01em}
+  .pcard p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+
+  /* courses */
+  .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{appearance:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:10px 16px;min-height:44px;font-size:13.5px;cursor:pointer;color:var(--muted)}
+  .tab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+  .clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+  .clist li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+  .clist b{font-size:14.5px;font-weight:700}
+  .clist span{font-size:12.5px;color:var(--muted)}
+  .cmore{margin:16px 0 0;font-size:13.5px;color:var(--muted)}
+
+  /* process */
+  .steps{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));counter-reset:s}
+  .step{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px 20px}
+  .step .k{font:700 26px/1 var(--serif);color:var(--gold-soft);margin-bottom:10px}
+  .step h3{margin:0 0 6px;font-size:16px}
+  .step p{margin:0;color:var(--muted);font-size:13.8px}
+
+  /* planner cta */
+  .band{background:var(--navy);color:#fff;border-radius:22px;padding:34px 28px;display:flex;gap:24px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+  .band h2{font-family:var(--serif);font-weight:600;font-size:clamp(20px,3.4vw,30px);margin:0 0 8px;color:#F4E3B1}
+  .band p{margin:0;color:#C9D3E6;font-size:14px;max-width:52ch}
+  .band .btn{background:#fff;color:var(--navy);border-color:#fff}
+
+  /* faq */
+  details.faq{border-bottom:1px solid var(--line);padding:2px 0}
+  details.faq summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:56px;font-weight:600;font-size:15px}
+  details.faq summary::-webkit-details-marker{display:none}
+  details.faq summary:after{content:"+";margin-left:auto;color:var(--gold);font-size:20px;font-weight:400}
+  details.faq[open] summary:after{content:"–"}
+  details.faq p{margin:0 0 16px;color:var(--muted);font-size:14px;max-width:70ch}
+
+  /* contact */
+  .contact{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .ccard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;text-decoration:none}
+  .ccard b{display:block;font-size:12px;letter-spacing:.12em;color:var(--gold);margin-bottom:6px;text-transform:uppercase}
+  .ccard span{font-size:15.5px;font-weight:600}
+
+  /* footer */
+  footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--muted);font-size:12.5px}
+  .fnav{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+  .fnav a{text-decoration:none}
+  .fbiz{line-height:1.8}
+  .sample-note{background:#FDF6E3;border:1px solid #EFE2C0;color:#7a5c17;border-radius:12px;padding:12px 16px;font-size:13px;margin:14px 0 0}
+
+  [data-lang="ko"] .en{display:none}
+  [data-lang="en"] .ko{display:none}
+  @media print{header,.band,.cta-row,.fnav{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hrow">
+    <a class="logo" href="#" aria-label="Resonate Tour">
+      <span><b>RESONATE TOUR</b><small>PRIVATE GOLF JOURNEYS</small></span>
+    </a>
+    <nav class="main" aria-label="Main">
+      <a href="#promise"><span class="ko">소개</span><span class="en">About</span></a>
+      <a href="#courses"><span class="ko">골프코스</span><span class="en">Courses</span></a>
+      <a href="#process"><span class="ko">진행</span><span class="en">Process</span></a>
+      <a href="#faq"><span class="ko">자주 묻는 질문</span><span class="en">FAQ</span></a>
+      <a href="#contact"><span class="ko">문의</span><span class="en">Contact</span></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="ko" aria-pressed="true">한국어</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false">☰</button>
+  </div>
+  <div class="sheet" id="sheet">
+    <a href="#promise"><span class="ko">소개</span><span class="en">About</span></a>
+    <a href="#courses"><span class="ko">골프코스</span><span class="en">Courses</span></a>
+    <a href="#process"><span class="ko">진행</span><span class="en">Process</span></a>
+    <a href="#faq"><span class="ko">자주 묻는 질문</span><span class="en">FAQ</span></a>
+    <a href="#contact"><span class="ko">문의</span><span class="en">Contact</span></a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="ko">레조네이트투어 · 한국에서 북미로</span><span class="en">Resonate Tour · Korea → North America</span></p>
+      <h1><span class="ko">캘리포니아 골프<br><em>문화 투어</em></span><span class="en">California golf<br><em>&amp; culture tours</em></span></h1>
+      <p class="sub"><span class="ko">코스를 나열하는 대신, 당신의 하루를 설계합니다. 처음 가는 분도, 다시 가는 분도 — 각자의 속도로.</span><span class="en">We do not sell courses — we design your days. First time or returning, at your own pace.</span></p>
+      <div class="cta-row">
+        <a class="btn" href="/resonate-curation/"><span class="ko">큐레이션 인터뷰 시작</span><span class="en">Start the curation interview</span></a>
+        <a class="btn kakao" href="https://pf.kakao.com/_xkpxjmX" target="_blank" rel="noopener"><span class="ko">카톡 문의</span><span class="en">KakaoTalk</span></a>
+      </div>
+      <p class="sample-note"><span class="ko">샘플 리뉴얼(v2) — 실제 사이트가 아닌 디자인·구조 시안입니다.</span><span class="en">Sample redesign (v2) — a design and structure mock, not the live site.</span></p>
+    </div>
+  </section>
+
+  <section class="blk" id="promise">
+    <div class="wrap">
+      <div class="sechead"><small><span class="ko">우리의 약속</span><span class="en">Our promise</span></small><h2><span class="ko">여행은 상품이 아니라, 당신의 시간입니다.</span><span class="en">A trip is not a product. It is your time.</span></h2></div>
+      <div class="grid promise">
+        <article class="pcard"><div class="n">01</div><h3><span class="ko">취향과 리듬</span><span class="en">Built to your taste</span></h3><p><span class="ko">일정·코스·숙소를 원하시는 기준에 맞춰 설계합니다.</span><span class="en">Itinerary, courses and stays, set to your pace.</span></p></article>
+        <article class="pcard"><div class="n">02</div><h3><span class="ko">단순한 견적</span><span class="en">Quotes, kept simple</span></h3><p><span class="ko">실비와 수수료를 구분해 한눈에 보여드립니다.</span><span class="en">Real costs and our fee, shown separately.</span></p></article>
+        <article class="pcard"><div class="n">03</div><h3><span class="ko">티타임이 하루를 정합니다</span><span class="en">The tee time sets the day</span></h3><p><span class="ko">라운드 시작 시간(티타임)에 맞춰 하루가 짜입니다.</span><span class="en">The rest of the day is built around your tee time.</span></p></article>
+        <article class="pcard"><div class="n">04</div><h3><span class="ko">관광 + 현지</span><span class="en">The visitor's route</span></h3><p><span class="ko">관광은 현지인이 실제로 다니는 동선으로 구성합니다.</span><span class="en">Following the locals' footsteps.</span></p></article>
+        <article class="pcard"><div class="n">05</div><h3><span class="ko">돌아온 뒤에도</span><span class="en">Where it continues</span></h3><p><span class="ko">여행이 끝난 뒤에도 다음 이야기가 이어집니다.</span><span class="en">The next story starts after you return.</span></p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="blk" id="courses">
+    <div class="wrap">
+      <div class="sechead"><small><span class="ko">골프코스</span><span class="en">Courses</span></small><h2><span class="ko">어디서 라운드하시겠어요?</span><span class="en">Where will you play?</span></h2></div>
+      <div class="tabs" role="tablist" aria-label="Region">
+        <button class="tab" role="tab" aria-selected="true" data-tab="usa"><span class="ko">미국</span><span class="en">United States</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="canada"><span class="ko">캐나다</span><span class="en">Canada</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="korea"><span class="ko">한국</span><span class="en">Korea</span></button>
+      </div>
+      <ul class="clist" id="clist"></ul>
+      <p class="cmore"><span class="ko">전체 42개 코스의 상세 정보는 기존 사이트의 코스 가이드에서 확인하실 수 있습니다.</span><span class="en">Full detail for all 42 courses lives in the current course guide.</span></p>
+    </div>
+  </section>
+
+  <section class="blk" id="process">
+    <div class="wrap">
+      <div class="sechead"><small><span class="ko">진행 방식</span><span class="en">How it works</span></small><h2><span class="ko">세 단계로 완성됩니다</span><span class="en">Three steps, no pressure</span></h2></div>
+      <div class="grid steps">
+        <article class="step"><div class="k">1</div><h3><span class="ko">큐레이션 인터뷰</span><span class="en">Curation interview</span></h3><p><span class="ko">10개 질문으로 동행·골프·미식·기간을 정리합니다. 모르는 항목은 추천으로 채워집니다.</span><span class="en">Ten short questions cover party, golf, dining and dates. Not sure? We recommend.</span></p></article>
+        <article class="step"><div class="k">2</div><h3><span class="ko">설계안과 브리프</span><span class="en">Draft plan &amp; brief</span></h3><p><span class="ko">일정의 큰 그림과 준비물·확인 항목이 자동으로 정리됩니다.</span><span class="en">A draft itinerary shape plus a preparation list, generated automatically.</span></p></article>
+        <article class="step"><div class="k">3</div><h3><span class="ko">상담과 확정</span><span class="en">Consultation &amp; booking</span></h3><p><span class="ko">상담 후 일정·금액을 확정합니다. 최종 조건은 계약서에 명시됩니다.</span><span class="en">We finalise the itinerary and cost together; terms are set in the contract.</span></p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="blk">
+    <div class="wrap">
+      <div class="band">
+        <div>
+          <h2><span class="ko">일정의 큰 그림을 먼저 그려보세요</span><span class="en">Sketch the shape of your trip first</span></h2>
+          <p><span class="ko">참고용 예시 일정이 만들어집니다. 실제 예약·요금은 상담 후 확정됩니다.</span><span class="en">You get a reference draft; real availability and pricing are confirmed in consultation.</span></p>
+        </div>
+        <a class="btn" href="/resonate-curation/"><span class="ko">일정 만들기</span><span class="en">Build a draft</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="blk" id="faq">
+    <div class="wrap">
+      <div class="sechead"><small><span class="ko">자주 묻는 질문</span><span class="en">FAQ</span></small><h2><span class="ko">미리 알면 좋은 것들</span><span class="en">Good to know</span></h2></div>
+      <details class="faq"><summary><span class="ko">골프 초보자도 참가할 수 있나요?</span><span class="en">Can beginners join?</span></summary><p><span class="ko">네. 실력 수준에 맞게 그룹을 편성하므로 초보자도 편안하게 즐기실 수 있습니다. 출발 전 연습 라운딩 1~2회를 권해드립니다.</span><span class="en">Yes. Groups are matched by level, and one or two practice rounds before departure are recommended.</span></p></details>
+      <details class="faq"><summary><span class="ko">골프 클럽은 직접 가져가야 하나요?</span><span class="en">Do I need to bring my own clubs?</span></summary><p><span class="ko">본인 클럽을 권장합니다. 현지 렌탈도 가능합니다(요청 시 사전 예약). 대부분 카트 라운딩이며, 일부 프리미엄 코스는 캐디 서비스를 예약할 수 있습니다.</span><span class="en">Your own clubs are recommended; local rental is possible with advance notice. Most rounds are cart-based, and some premium courses offer caddie service.</span></p></details>
+      <details class="faq"><summary><span class="ko">미국 비자가 필요한가요?</span><span class="en">Do I need a visa for the US?</span></summary><p><span class="ko">한국 국적자는 ESTA(출발 72시간 전까지 신청) 승인을 신청할 수 있습니다. 단, 승인은 보장되지 않으며, 거부 시 별도 비자 신청이 필요합니다.</span><span class="en">Korean nationals can apply for ESTA (at least 72 hours before departure). Approval is not guaranteed; a visa application is required if refused.</span></p></details>
+      <details class="faq"><summary><span class="ko">취소 환불 정책은?</span><span class="en">What is the cancellation policy?</span></summary><p><span class="ko">취소 및 환불은 관광진흥법 및 국내·외여행 표준약관을 따릅니다. 여행 개시일 기준 위약금은 여행약관에 안내되어 있고, 최종 조건은 계약서에 명시됩니다.</span><span class="en">Cancellations follow the Korean Tourism Promotion Act and the standard travel terms. The schedule is on the Travel Terms page; final terms are set in your contract.</span></p></details>
+      <details class="faq"><summary><span class="ko">혼자 참가해도 괜찮나요?</span><span class="en">Can I join alone?</span></summary><p><span class="ko">1인 참가도 가능하며 그룹 편성도 도와드립니다. 출발 전 카카오 오픈채팅을 통해 함께 하시는 분들과 미리 인사할 수 있습니다.</span><span class="en">Solo travellers are welcome, and we help with group placement. You can say hello to the group in the Kakao open chat before departure.</span></p></details>
+    </div>
+  </section>
+
+  <section class="blk" id="contact">
+    <div class="wrap">
+      <div class="sechead"><small><span class="ko">문의</span><span class="en">Contact</span></small><h2><span class="ko">당신의 여정을 지금 시작하세요</span><span class="en">Let's make it resonate</span></h2></div>
+      <div class="contact">
+        <a class="ccard" href="https://pf.kakao.com/_xkpxjmX" target="_blank" rel="noopener"><b>KakaoTalk</b><span><span class="ko">레조네이트투어 채널</span><span class="en">Resonate Tour channel</span></span></a>
+        <a class="ccard" href="tel:050714579633"><b>Phone</b><span>0507-1457-9633</span></a>
+        <a class="ccard" href="mailto:resonatetourclub@gmail.com"><b>Email</b><span>resonatetourclub@gmail.com</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fnav">
+      <a href="https://www.resonatetour.com/"><span class="ko">현재 사이트</span><span class="en">Current site</span></a>
+      <a href="/privacy.html"><span class="ko">개인정보처리방침</span><span class="en">Privacy</span></a>
+      <a href="/travel-terms.html"><span class="ko">여행 약관</span><span class="en">Travel terms</span></a>
+    </div>
+    <div class="fbiz">
+      <span class="ko">레조네이트투어 (Resonate Tour) · 대표: LEE HEE SUNG (이희성)<br>부산 해운대구 세실로 79, 9층 23호 · 사업자 496-16-02952 · 통신판매 제2026-부산해운대-1252호 · 관광사업(국내외여행업) 등록 제2026-000003호 · 영업보증보험 가입 · resonatetourclub@gmail.com · 0507-1457-9633</span>
+      <span class="en">Resonate Tour · Representative: LEE HEE SUNG<br>9F #23, 79 Sesil-ro, Haeundae-gu, Busan · Biz No. 496-16-02952 · Online Sales No. 2026-Busan Haeundae-1252 · Travel Business Reg. No. 2026-000003 · guarantee insurance in place · resonatetourclub@gmail.com · Tel: 0507-1457-9633</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* 샘플용 코스 데이터 (현재 사이트 data/courses.json에서 발췌) */
+const COURSES = {
+  usa: [
+    [{ko:'Trump National LA',en:'Trump National LA'},'Rancho Palos Verdes, CA'],
+    [{ko:'Friendly Hills CC',en:'Friendly Hills CC'},'Whittier, CA'],
+    [{ko:'Hacienda GC',en:'Hacienda GC'},'La Habra Heights, CA'],
+    [{ko:'Torrey Pines (North)',en:'Torrey Pines (North)'},'La Jolla, CA'],
+    [{ko:'Pebble Beach Golf Links',en:'Pebble Beach Golf Links'},'Pebble Beach, CA'],
+    [{ko:'Shadow Creek',en:'Shadow Creek'},'North Las Vegas, NV']
+  ],
+  canada: [
+    [{ko:'Banff Springs',en:'Banff Springs'},'Banff, AB'],
+    [{ko:'Canmore G&CC',en:'Canmore G&CC'},'Canmore, AB'],
+    [{ko:'Silvertip Resort',en:'Silvertip Resort'},'Canmore, AB']
+  ],
+  korea: [
+    [{ko:'클럽72 (인천)',en:'Club 72 (Incheon)'},{ko:'인천',en:'Incheon'}],
+    [{ko:'베어크리크',en:'Bear Creek'},{ko:'용인',en:'Yongin'}],
+    [{ko:'세이지우드',en:'Sagewood'},{ko:'춘천',en:'Chuncheon'}]
+  ]
+};
+function nameOf(item){ return typeof item==='string' ? item : (document.documentElement.dataset.lang==='en' ? item.en : item.ko); }
+const listEl=document.getElementById('clist');
+function renderCourses(key){
+  listEl.replaceChildren();
+  (COURSES[key]||[]).forEach(([n,l])=>{
+    const li=document.createElement('li');
+    const b=document.createElement('b'); b.textContent=nameOf(n);
+    const sp=document.createElement('span'); sp.textContent=nameOf(l);
+    li.append(b,sp); listEl.appendChild(li);
+  });
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected','false'));
+  t.setAttribute('aria-selected','true');
+  renderCourses(t.dataset.tab);
+}));
+renderCourses('usa');
+
+/* 언어 */
+const LKEY='rt_v2_lang';
+function applyLang(l){
+  document.documentElement.dataset.lang=l;
+  document.documentElement.lang=l;
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===l?'true':'false'));
+  const activeTab=document.querySelector('.tab[aria-selected="true"]');
+  if(activeTab) renderCourses(activeTab.dataset.tab);
+  try{ localStorage.setItem(LKEY,l); }catch(e){}
+}
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>applyLang(b.dataset.lang)));
+try{ const v=localStorage.getItem(LKEY); if(v==='ko'||v==='en') applyLang(v); }catch(e){}
+
+/* 모바일 메뉴 */
+const burger=document.getElementById('burger'), sheet=document.getElementById('sheet');
+burger.addEventListener('click',()=>{
+  const open=sheet.classList.toggle('open');
+  burger.setAttribute('aria-expanded', open?'true':'false');
+});
+sheet.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{ sheet.classList.remove('open'); burger.setAttribute('aria-expanded','false'); }));
+</script>
+</body>
+</html>
