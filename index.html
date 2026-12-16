@@ -140,7 +140,7 @@ const I18N = {
     memoLabel:'추가로 알려주실 것 (선택)', memoPh:'예: 2일차 오후는 휴식 희망, 특정 코스 요청',
     notes:'추가 요청', clientNote:'상담원과 함께 조정할 항목', confirmTitle:'확인 필요',
     resetConfirm:'모든 선택과 메모를 지울까요?', presetConfirm:'프리셋을 적용하면 현재 선택과 메모가 지워집니다. 계속할까요?',
-    printTitle:'CURATION BRIEF', memoLangNote:'(원문 언어로 기재)', prep:'준비물 체크리스트', pending:'상담 때 확인할 항목', modeAdvisor:'상담원용', modeClient:'고객용' },
+    printTitle:'CURATION BRIEF', memoLangNote:'(원문 언어로 기재)', prep:'준비물 체크리스트', pending:'상담 때 확인할 항목', ref:'중요 참고사항', modeAdvisor:'상담원용', modeClient:'고객용' },
   en:{ title:'Client curation interview',
     lead:'Answer the questions and we will draft an itinerary shape, a preparation list and a brief for your advisor. Not sure? Tap “Recommend for me”.',
     presets:['First-time couple','Three-generation family','Four golfers only','Food-led trip','Start over'],
@@ -159,7 +159,7 @@ const I18N = {
     memoLabel:'Anything else? (optional)', memoPh:'e.g. free afternoon on day two, a specific course in mind',
     notes:'Additional notes', clientNote:'To adjust with your advisor', confirmTitle:'To confirm',
     resetConfirm:'Clear all selections and notes?', presetConfirm:'Applying a preset clears your current selections and notes. Continue?',
-    printTitle:'CURATION BRIEF', memoLangNote:'(original language)', prep:'What to prepare', pending:'To confirm', modeAdvisor:'Advisor', modeClient:'Client' }
+    printTitle:'CURATION BRIEF', memoLangNote:'(original language)', prep:'What to prepare', pending:'To confirm', ref:'Important notes', modeAdvisor:'Advisor', modeClient:'Client' }
 };
 
 const STEPS = [
@@ -391,10 +391,16 @@ const WARN_RULES = [
     ko:'장거리 이동 어려움 + 3시간 이상 허용 — 조건이 반대입니다.',en:'Long drives difficult, yet 3-hour transfers allowed — contradictory.' },
 ];
 
+/* 중요 참고사항 — 최종 확인 페이지에서 한 번만 안내 */
+const REF_RULES = [
+  { when:s=>s.has('usa_ca')||s.has('usa_nv'), ko:'미국 여행 — ESTA를 출발 72시간 전까지 신청하세요. 승인은 보장되지 않으며, 거부 시 비자 신청이 필요합니다.', en:'US trip — apply for ESTA at least 72 hours before departure. Approval is not guaranteed; a visa is needed if refused.' },
+  { when:s=>s.has('can_ab')||s.has('can_bc'), ko:'캐나다 항공 여행 — eTA가 필요합니다(항공편 이용 시).', en:'Canada by air — an eTA is required.' },
+  { when:s=>s.has('rental'), ko:'렌터카 — 국제운전면허증이 필요합니다.', en:'Rental car — an International Driving Permit is required.' },
+  { when:s=>s.has('each'), ko:'각방 선택 — 1인 추가 요금이 붙습니다.', en:'Single occupancy — a single supplement applies.' },
+];
+
 /* 준비물: 목적지 기반 */
 const PREP_RULES = [
-  { when:s=>s.has('usa_ca')||s.has('usa_nv'), ko:'ESTA 사전 신청 (미국)', en:'ESTA application (US)' },
-  { when:s=>s.has('can_ab')||s.has('can_bc'), ko:'eTA 사전 신청 (캐나다 · 항공편 이용 시)', en:'eTA application (Canada, when flying)' },
   { when:s=>s.has('kr'), ko:'신분증·국내선 이용 시 신분 확인', en:'ID for domestic flights in Korea' },
   { when:s=>s.has('r1')||s.has('r3')||s.has('r5'), ko:'골프클럽·골프화 (렌탈은 사전 예약)', en:'Golf clubs & shoes (rentals pre-booked)' },
   { when:s=>s.has('r5'), ko:'여분 장갑·공 (라운드 수만큼)', en:'Spare gloves and balls for each round' },
@@ -406,11 +412,10 @@ const PREP_RULES = [
   { when:s=>s.has('spring')||s.has('autumn'), ko:'얇은 겉옷 (일교차 대비)', en:'Light layers for temperature swings' },
   { when:s=>s.has('fine')||s.has('wine'), ko:'다이닝 드레스코드 확인', en:'Check dress codes for dining' },
   { when:s=>s.has('allergy')||s.has('veg')||s.has('vegan')||s.has('halal'), ko:'식이 제한을 영문 카드로 준비', en:'Dietary restrictions on a card in English' },
-  { when:s=>s.has('rental'), ko:'국제운전면허증 (렌터카 픽업 시 필요)', en:'International Driving Permit (for rental pickup)' },
   { when:s=>s.has('3gen')||s.has('parents'), ko:'상비약·처방약 (영문 처방전 권장)', en:'Regular and prescription medicines (English prescription advised)' },
   { when:s=>s.has('onsen')||s.has('spa'), ko:'수영복·여벌 옷', en:'Swimwear and a change of clothes' },
-  { when:s=>!s.has('kr'), ko:'여권 유효기간 6개월 이상 확인', en:'Passport valid for at least six months' },
-  { when:()=>true, ko:'여행자보험 가입 (미국·캐나다 의료비 대비)', en:'Travel insurance (medical costs in the US and Canada are high)' },
+  { when:s=>!s.has('kr')||s.has('usa_ca')||s.has('usa_nv')||s.has('can_ab')||s.has('can_bc'), ko:'여권 유효기간 6개월 이상 확인', en:'Passport valid for at least six months' },
+  { when:s=>!(s.has('kr')&&!s.has('usa_ca')&&!s.has('usa_nv')&&!s.has('can_ab')&&!s.has('can_bc')), ko:'여행자보험 가입 (해외 의료비 대비)', en:'Travel insurance (overseas medical costs)' },
 ];
 
 /* 확인 필요 */
@@ -424,7 +429,6 @@ const PENDING_RULES = [
   { when:s=>s.has('3gen'), ko:'고령 동반자 이동 거리·휴식 지점', en:'Walking distances and rest points for older guests' },
   { when:s=>s.has('rental'), ko:'렌터카 차종·국제면허 유효 여부', en:'Rental car class and IDP validity' },
   { when:s=>s.has('air_inc'), ko:'항공 좌석·발권 시점 운임', en:'Seat availability and fare at ticketing time' },
-  { when:s=>s.has('each'), ko:'각방 예약 시 1인 추가 요금', en:'Single-occupancy supplement' },
   { when:()=>true, ko:'최종 일정·금액은 상담 후 확정', en:'Final itinerary and cost confirmed after consultation' },
 ];
 
@@ -486,6 +490,24 @@ const barFill=document.getElementById('barFill');
 const progressTxt=document.getElementById('progressTxt');
 const mobnav=document.getElementById('mobnav');
 
+function pruneHidden(){
+  const prune=(stepId,gids)=>{ [...state].forEach(k=>{ const [c,g]=k.split('|'); if(c===stepId && gids.includes(g)) state.delete(k); }); };
+  STEPS.forEach(st=>{
+    if(!st.follow) return;
+    const sel=[...state].filter(k=>k.startsWith(st.id+'|')).map(k=>k.split('|')[2]);
+    Object.entries(st.follow).forEach(([parent,cfg])=>{ if(!sel.includes(parent)) prune(st.id,[cfg.id]); });
+  });
+  if(optIds('golf').includes('r0')) prune('golf',['level','move','course_type']);
+  if(optIds('when').includes('air_out')) prune('when',['cabin']);
+  const regs=[...state].filter(k=>k.startsWith('dest|region|')).map(k=>k.split('|')[2]);
+  const map={ usa_ca:['la','sd','ps'], usa_nv:['lv'], can_ab:['rockies'], can_bc:['rockies','vancouver'], kr:['seoul','jeju'], undecided:null };
+  if(regs.length===1 && regs[0]==='undecided'){ prune('dest',['city']); return; }
+  if(regs.length){
+    let all=false, allow=new Set();
+    regs.forEach(r=>{ const l=map[r]; if(l===null||l===undefined) all=true; else l.forEach(x=>allow.add(x)); });
+    if(!all){ [...state].forEach(k=>{ const [c,g,o]=k.split('|'); if(c==='dest'&&g==='city'&&!allow.has(o)) state.delete(k); }); }
+  }
+}
 function chipEl(text, step, group, opt){
   const b=document.createElement('button');
   b.type='button'; b.className='chip'; b.textContent=text;
@@ -512,6 +534,7 @@ function chipEl(text, step, group, opt){
       }
       state.add(key);
     }
+    pruneHidden();
     b.setAttribute('aria-pressed', state.has(key) ? 'true' : 'false');
     save();
     const stepNow=STEPS[stepIdx];
@@ -652,34 +675,29 @@ function applyRecommendation(step){
     budget:['budget|budget|b800','budget|service|private'],
     party:['party|form|couple','party|couple_golf|both_golf'],
   }[step.id]||[];
-  snapshot(); rec.forEach(k=>state.add(k)); save(); renderStep();
+  snapshot(); rec.forEach(k=>state.add(k)); pruneHidden(); save(); renderStep();
 }
 
 function renderAuto(){
   const box=stepView.querySelector('.auto'); if(!box) return;
   const step=STEPS[stepIdx]; if(!step) return;
-  const s=allOpts(); const tips=[];
+  const s=allOpts();
   const TIPS={
-    toddler:{ko:'유아 동반 — 숙소는 리조트, 이동은 전용 차량이 편합니다.',en:'Toddler — resort stay and a private car work best.'},
-    r0:{ko:'골프 0회 — 수준·플레이 방식은 건너뜁니다. 관광·미식 중심으로 설계합니다.',en:'No golf — we skip level and style and focus on sightseeing and dining.'},
-    allergy:{ko:'알레르기 선택 시 구체 항목을 함께 골라주세요.',en:'Please also pick the specific allergens.'},
-    wheelchair:{ko:'보행 보조 — 카트 전용 코스와 리프트 차량으로 조정합니다.',en:'Mobility aid — cart-only courses and a lift-equipped car.'},
-    concierge:{ko:'풀 컨시어지 — 레스토랑 예약·티켓까지 포함해 설계합니다.',en:'Full concierge — dining and tickets included.'},
-    fine:{ko:'파인다이닝 — 예약 오픈일에 맞춰 일정을 역산합니다.',en:'Fine dining — we work backwards from release day.'},
-    halal:{ko:'할랄 — 인증 식당과 조리 방식을 먼저 확인합니다.',en:'Halal — we confirm certified kitchens first.'},
-    usa_ca:{ko:'미국 여행 — ESTA를 출발 72시간 전까지 신청하세요.',en:'US trip — apply for ESTA at least 72 hours before departure.'},
-    usa_nv:{ko:'미국 여행 — ESTA를 출발 72시간 전까지 신청하세요.',en:'US trip — apply for ESTA at least 72 hours before departure.'},
-    can_ab:{ko:'캐나다 여행 — eTA가 필요합니다(항공편 이용 시).',en:'Canada trip — an eTA is required for air travel.'},
-    can_bc:{ko:'캐나다 여행 — eTA가 필요합니다(항공편 이용 시).',en:'Canada trip — an eTA is required for air travel.'},
-    rental:{ko:'렌터카 — 국제운전면허증을 준비하세요.',en:'Rental car — bring an International Driving Permit.'},
-    each:{ko:'각방 선택 — 1인 추가 요금이 붙습니다.',en:'Single occupancy — a single supplement applies.'}
+    party:{ toddler:{ko:'유아 동반 — 숙소는 리조트, 이동은 전용 차량이 편합니다.',en:'Toddler — resort stay and a private car work best.'} },
+    golf:{ r0:{ko:'골프 0회 — 수준·이동·코스 성향은 건너뜁니다. 관광·미식 중심으로 설계합니다.',en:'No golf — level, transport and course type are skipped. Sightseeing and dining led.'} },
+    food:{ allergy:{ko:'알레르기 선택 시 구체 항목을 함께 골라주세요.',en:'Please also pick the specific allergens.'},
+           fine:{ko:'파인다이닝 — 예약 오픈일에 맞춰 일정을 역산합니다.',en:'Fine dining — we work backwards from release day.'},
+           halal:{ko:'할랄 — 인증 식당과 조리 방식을 먼저 확인합니다.',en:'Halal — we confirm certified kitchens first.'} },
+    care:{ wheelchair:{ko:'보행 보조 — 카트 전용 코스와 리프트 차량으로 조정합니다.',en:'Mobility aid — cart-only courses and a lift-equipped car.'} },
+    budget:{ concierge:{ko:'풀 컨시어지 — 레스토랑 예약·티켓까지 포함해 설계합니다.',en:'Full concierge — dining and tickets included.'} },
   };
-  Object.keys(TIPS).forEach(k=>{ if(s.has(k)) tips.push(L(TIPS[k])); });
+  const map=TIPS[step.id]||{}; const tips=[];
+  Object.keys(map).forEach(k=>{ if(s.has(k)) tips.push(L(map[k])); });
   if(!tips.length){ box.hidden=true; box.replaceChildren(); return; }
   box.hidden=false; box.replaceChildren();
   const b=document.createElement('b'); b.textContent=T('autoTip');
   const ul=document.createElement('ul');
-  tips.slice(0,3).forEach(t=>{ const li=document.createElement('li'); li.textContent=t; ul.appendChild(li); });
+  tips.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; ul.appendChild(li); });
   box.append(b,ul);
 }
 
@@ -706,6 +724,7 @@ function buildPlan(){
   });
   return out;
 }
+function buildRefs(){ const s=allOpts(); return REF_RULES.filter(r=>{ try{ return r.when(s); }catch(e){ return false; } }).map(r=>L(r)); }
 function buildPrep(){ const s=allOpts(); return PREP_RULES.filter(r=>{ try{ return r.when(s); }catch(e){ return false; } }).map(r=>L(r)); }
 function buildPending(){ const s=allOpts(); return PENDING_RULES.filter(r=>{ try{ return r.when(s); }catch(e){ return false; } }).map(r=>L(r)); }
 function buildWarns(){ const s=allOpts(); return WARN_RULES.filter(r=>{ try{ return r.when(s); }catch(e){ return false; } }); }
@@ -786,6 +805,16 @@ function showReview(){
   }
   reviewView.appendChild(wbox);
 
+  /* 중요 참고사항 */
+  const refs=buildRefs();
+  if(refs.length){
+    const rfb=document.createElement('div'); rfb.className='rev-block';
+    const rfh=document.createElement('h2'); rfh.textContent=T('ref'); rfb.appendChild(rfh);
+    const rful=document.createElement('ul'); rful.className='prep refs';
+    refs.forEach(x=>{ const li=document.createElement('li'); li.textContent='· '+x; rful.appendChild(li); });
+    rfb.appendChild(rful); reviewView.appendChild(rfb);
+  }
+
   /* 메모 */
   if(memos.size){
     const mb=document.createElement('div'); mb.className='rev-block';
@@ -845,6 +874,7 @@ function textBrief(){
   lines.push('',T('briefPlan'),...Object.keys(plan).map(k=>`${T('planKeys')[k]}: ${plan[k]}`));
   const warns=buildWarns();
   if(briefMode==='advisor'&&warns.length) lines.push('',T('briefChecks'),...warns.map(w=>'- '+L(w)));
+  const refs=buildRefs(); if(refs.length) lines.push('', '['+T('ref')+']', ...refs.map(x=>'- '+x));
   if(memos.size){
     lines.push('','['+T('notes')+'] '+T('memoLangNote'));
     STEPS.forEach(st=>{ const v=memos.get(st.id); if(v) lines.push(`- ${L(st.title)}: ${v}`); });
@@ -855,7 +885,7 @@ function textBrief(){
   return lines.join('\n');
 }
 function downloadJson(){
-  const o={ version:4, generatedAt:new Date().toISOString(), lang, briefMode, selections:{}, memos:{}, plan:buildPlan(), prep:buildPrep(), pending:buildPending() };
+  const o={ version:4, generatedAt:new Date().toISOString(), lang, briefMode, selections:{}, memos:{}, plan:buildPlan(), prep:buildPrep(), pending:buildPending(), refs:buildRefs() };
   STEPS.forEach(st=>{ const ids=optIds(st.id); if(ids.length) o.selections[st.title.en]=ids; });
   memos.forEach((v,k)=>{ if(v) o.memos[k]=v; });
   const blob=new Blob([JSON.stringify(o,null,2)],{type:'application/json'});
@@ -932,6 +962,7 @@ document.querySelectorAll('.lang button[data-lang]').forEach(b=>b.addEventListen
 loadLang(); loadMode();
 loadState();
 const fromLink=loadFromQuery();
+pruneHidden();
 applyLang(lang);
 if(fromLink) showReview();
 </script>
