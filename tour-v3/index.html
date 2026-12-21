@@ -200,7 +200,11 @@ dialog.gal-lb::backdrop { background: color-mix(in oklab, var(--color-ink) 72%, 
 
 /* 코스 지도 (정적 지도 + 번호 핀) */
 .crs-maps { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-lg); }
-.crs-map { position: relative; flex: 1 1 100%; border: 1px solid var(--color-rule); background: var(--color-paper-2); overflow: hidden; }
+.crs-map { position: relative; flex: 1 1 100%; border: 1px solid var(--color-rule); background: var(--color-paper-2); overflow: hidden; cursor: grab; }
+.crs-map[data-zoom="1"] { cursor: grabbing; }
+.crs-stage { position: relative; transform-origin: 0 0; will-change: transform; user-select: none; }
+.crs-ctl { position: absolute; right: var(--space-xs); top: var(--space-xs); display: flex; flex-direction: column; gap: var(--space-3xs); z-index: 3; }
+.crs-zbtn { width: 44px; height: 44px; padding: 0; border: 1px solid var(--color-rule); background: var(--color-paper); color: var(--color-ink); font-size: 18px; line-height: 1; cursor: pointer; }
 .crs-map--sm { flex: 1 1 34%; min-width: 220px; }
 @media (max-width: 700px) { .crs-map--sm { flex-basis: 100%; } }
 .crs-map img { display: block; width: 100%; height: auto; aspect-ratio: 960 / 520; object-fit: cover; filter: grayscale(.35) sepia(.18) contrast(.95) brightness(1.03); }
@@ -221,6 +225,87 @@ dialog.gal-lb::backdrop { background: color-mix(in oklab, var(--color-ink) 72%, 
 const CRS = window.__CRS__ || {courses:{}, pos:{}};
 const listEl=document.getElementById('clist');
 const mapsEl=document.getElementById('crsMaps');
+function makeZoomable(box, stage, ctl){
+  const st={z:1, tx:0, ty:0};
+  const pts=new Map(); let pinch=null, dragged=false, sx=0, sy=0, ox=0, oy=0;
+  function apply(){
+    stage.style.transform='translate('+st.tx+'px,'+st.ty+'px) scale('+st.z+')';
+    box.dataset.zoom=st.z>1?'1':'0';
+    stage.style.touchAction=st.z>1?'none':'pan-y';
+  }
+  function clamp(){
+    const W=box.clientWidth, H=box.clientHeight;
+    st.tx=Math.min(0, Math.max(-(st.z-1)*W, st.tx));
+    st.ty=Math.min(0, Math.max(-(st.z-1)*H, st.ty));
+  }
+  function zoomAt(f, px, py){
+    const z2=Math.min(4, Math.max(1, st.z*f));
+    if(z2===st.z) return;
+    const r=z2/st.z;
+    st.tx=px-(px-st.tx)*r; st.ty=py-(py-st.ty)*r; st.z=z2;
+    if(st.z<=1){ st.z=1; st.tx=0; st.ty=0; }
+    clamp(); apply();
+  }
+  function center(){ return [box.clientWidth/2, box.clientHeight/2]; }
+  ctl.addEventListener('click', (e)=>{
+    const b=e.target.closest('.crs-zbtn'); if(!b) return;
+    const act=b.dataset.act;
+    if(act==='in') zoomAt(1.6, ...center());
+    else if(act==='out') zoomAt(1/1.6, ...center());
+    else { st.z=1; st.tx=0; st.ty=0; apply(); }
+  });
+  stage.addEventListener('pointerdown', (e)=>{
+    if(e.target.closest('.crs-zbtn')) return;
+    if(e.pointerType==='mouse') e.preventDefault();
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    try{ stage.setPointerCapture(e.pointerId); }catch(_){}
+    if(pts.size===1){ dragged=false; sx=e.clientX; sy=e.clientY; ox=st.tx; oy=st.ty; }
+    else if(pts.size===2){ const a=[...pts.values()]; pinch={d:Math.hypot(a[0].x-a[1].x, a[0].y-a[1].y), z:st.z}; }
+  });
+  stage.addEventListener('pointermove', (e)=>{
+    if(!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if(pts.size===2 && pinch){
+      const a=[...pts.values()];
+      const d=Math.hypot(a[0].x-a[1].x, a[0].y-a[1].y);
+      if(pinch.d>0 && st.z>1 || pinch.z>1){
+        const r=box.getBoundingClientRect();
+        const mx=(a[0].x+a[1].x)/2-r.left, my=(a[0].y+a[1].y)/2-r.top;
+        const target=Math.min(4, Math.max(1, pinch.z*d/pinch.d));
+        zoomAt(target/st.z, mx, my);
+      }
+      return;
+    }
+    if(pts.size===1 && st.z>1){
+      const dx=e.clientX-sx, dy=e.clientY-sy;
+      if(Math.abs(dx)+Math.abs(dy)>5) dragged=true;
+      st.tx=ox+dx; st.ty=oy+dy; clamp(); apply();
+    }
+  });
+  function up(e){
+    pts.delete(e.pointerId);
+    if(pts.size<2) pinch=null;
+    if(pts.size===0 && dragged){
+      setTimeout(()=>{ dragged=false; }, 0);
+    }
+  }
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+  stage.addEventListener('click', (e)=>{ if(dragged){ e.preventDefault(); e.stopPropagation(); dragged=false; } }, true);
+  stage.addEventListener('dblclick', (e)=>{
+    if(e.target.closest('.crs-pin')) return;
+    const r=box.getBoundingClientRect();
+    zoomAt(1.8, e.clientX-r.left, e.clientY-r.top);
+  });
+  stage.addEventListener('wheel', (e)=>{
+    if(!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const r=box.getBoundingClientRect();
+    zoomAt(e.deltaY<0?1.25:1/1.25, e.clientX-r.left, e.clientY-r.top);
+  }, {passive:false});
+  apply();
+}
+
 function renderCourses(key){
   const arr=(CRS.courses && CRS.courses[key]) || [];
   listEl.replaceChildren();
@@ -229,8 +314,9 @@ function renderCourses(key){
     (CRS.pos[key]||[]).forEach(m=>{
       const box=document.createElement('div');
       box.className='crs-map'+(m.img.indexOf('vegas')>=0?' crs-map--sm':'');
+      const stage=document.createElement('div'); stage.className='crs-stage';
       const im=document.createElement('img');
-      im.src='maps/'+m.img; im.alt='Course locations map'; im.loading='lazy'; im.decoding='async'; im.width=960; im.height=520;
+      im.src='maps/'+m.img; im.alt='Course locations map'; im.loading='lazy'; im.decoding='async'; im.width=960; im.height=520; im.draggable=false;
       const pins=document.createElement('div'); pins.className='crs-pins';
       (m.nums||[]).forEach((num,i)=>{
         const pt=(m.pos&&m.pos[i])||[50,50];
@@ -242,7 +328,12 @@ function renderCourses(key){
         btn.addEventListener('click', ()=>{ const li=listEl.querySelector('li[data-num="'+num+'"]'); if(li){ li.scrollIntoView({block:'center', behavior:'smooth'}); li.classList.add('hl'); setTimeout(()=>li.classList.remove('hl'), 1600); } });
         pins.appendChild(btn);
       });
-      box.append(im, pins); mapsEl.appendChild(box);
+      stage.append(im, pins);
+      const ctl=document.createElement('div'); ctl.className='crs-ctl';
+      ctl.innerHTML='<button type="button" class="crs-zbtn" data-act="in" aria-label="확대">+</button><button type="button" class="crs-zbtn" data-act="out" aria-label="축소">−</button><button type="button" class="crs-zbtn" data-act="reset" aria-label="초기 보기">↺</button>';
+      box.append(stage, ctl);
+      makeZoomable(box, stage, ctl);
+      mapsEl.appendChild(box);
     });
   }
   arr.forEach((c)=>{
