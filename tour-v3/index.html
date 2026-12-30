@@ -288,7 +288,8 @@ details.allcrs[open] > summary::after { content: "–"; }
 
 /* ── 2026-12-27: 사진 창(랜덤 회전) + 라이트박스 전체 화면 ── */
 .gal-photowin { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 640px; }
-.gal-photowin img { aspect-ratio: 4 / 3; transition: opacity .45s ease; }
+.gal-photowin { aspect-ratio: 4 / 3; overflow: hidden; }
+.gal-photowin .gp-slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; aspect-ratio: auto; background: var(--color-paper-2); }
 .gal-grid .gal-item.video:not(.gal-video) { grid-column: span 2; }
 .gal-lb .lb-img.tall iframe { width: 100%; max-width: min(420px, 86vw); aspect-ratio: 9 / 16; margin: 0 auto; }
 @media (max-width: 700px) {
@@ -530,18 +531,49 @@ sheet.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{ sheet.cl
   let idx = 0;
   grid.replaceChildren();
 
-  /* 사진 창 하나 — 2초마다 랜덤 회전 (2026-12-27) */
-  let pwIdx = -1;
+  /* 사진 창 하나 — 랜덤 셔플 순서로 2초마다 한 장씩, 좌우 슬라이드 (2026-12-27) */
+  let pwIdx = -1, pwQueue = [], pwQi = 0;
   const pw=document.createElement('button'); pw.type='button'; pw.className='gal-item gal-photowin'; pw.id='galPhotoWin'; pw.setAttribute('aria-label','갤러리 사진 보기');
-  const pim=document.createElement('img'); pim.id='galPhotoWinImg'; pim.alt=''; pim.decoding='async';
+  const sA=document.createElement('img'); sA.className='gp-slide'; sA.alt=''; sA.decoding='async';
+  const sB=document.createElement('img'); sB.className='gp-slide'; sB.alt=''; sB.decoding='async';
   const pcap=document.createElement('span'); pcap.className='gal-vcap';
-  const pko=document.createElement('span'); pko.className='ko'; pko.textContent='사진, 랜덤 회전'; 
+  const pko=document.createElement('span'); pko.className='ko'; pko.textContent='사진, 랜덤 순서'; 
   const pen=document.createElement('span'); pen.className='en'; pen.textContent='Photos, shuffled';
-  pcap.append(pko, pen); pw.append(pim, pcap); grid.appendChild(pw);
-  function pwShow(n){ pwIdx=n; const it=photos[n]; if(!it) return; pim.style.opacity='0'; const pre=new Image(); pre.onload=()=>{ pim.src=it.src; pim.style.opacity='1'; }; pre.src=it.src; }
-  function pwNext(){ if(!photos.length || lb.open) return; let n=Math.floor(Math.random()*photos.length); if(photos.length>1 && n===pwIdx) n=(n+1+Math.floor(Math.random()*(photos.length-1)))%photos.length; pwShow(n); }
-  pwNext();
-  if(!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) setInterval(pwNext, 2000);
+  pcap.append(pko, pen); pw.append(sA, sB, pcap); grid.appendChild(pw);
+  const slides=[sA, sB]; let active = 0;
+  function pwShuffle(){
+    pwQueue = photos.map((_,k)=>k);
+    for(let k=pwQueue.length-1;k>0;k--){ const r=Math.floor(Math.random()*(k+1)); [pwQueue[k],pwQueue[r]]=[pwQueue[r],pwQueue[k]]; }
+    if(pwQueue.length>1 && pwQueue[0]===pwIdx){ const t=pwQueue[0]; pwQueue[0]=pwQueue[1]; pwQueue[1]=t; }
+    pwQi = 0;
+  }
+  function pwShow(n){
+    pwIdx = n;
+    const it = photos[n]; if(!it) return;
+    const cur = slides[active], nxt = slides[1-active];
+    nxt.style.transition='none';
+    nxt.style.transform='translateX(100%)';
+    nxt.src = it.src;
+    const run = ()=>{
+      requestAnimationFrame(()=>{
+        nxt.style.transition='transform .5s cubic-bezier(.4,0,.2,1)';
+        cur.style.transition='transform .5s cubic-bezier(.4,0,.2,1)';
+        nxt.style.transform='translateX(0)';
+        cur.style.transform='translateX(-100%)';
+      });
+      active = 1-active;
+    };
+    if(nxt.complete && nxt.naturalWidth) run(); else nxt.onload = run;
+  }
+  function pwNext(force){
+    if(!photos.length) return;
+    if(!force && lb.open) return;
+    if(pwQi >= pwQueue.length) pwShuffle();
+    pwShow(pwQueue[pwQi++]);
+  }
+  pwShuffle();
+  pwNext(true);
+  if(!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) setInterval(()=>pwNext(false), 2000);
   pw.addEventListener('click', ()=>{ if(pwIdx>=0) open(pwIdx); });
 
   /* 영상 창 (shorts 묶음) — 클릭 → 전체 화면 라이트박스 */
