@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>갤러리 편집 — Resonate Tour</title>
+<style>
+  :root{--navy:#002967;--gold:#cfa83a;--ink:#171a20;--mut:#6b665c;--paper:#FAF8F3;--rule:rgba(207,168,58,.45);--line:#E8E4DA}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:var(--paper);color:var(--ink);font-size:14px}
+  header{position:sticky;top:0;z-index:5;background:rgba(250,248,243,.96);border-bottom:1px solid var(--rule);padding:10px 14px}
+  header h1{margin:0 0 6px;font-size:16px;letter-spacing:-.01em}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .bar span{font-size:12px;color:var(--mut);flex:1 1 100%}
+  button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 10px;border-radius:2px;cursor:pointer}
+  button:hover{border-color:var(--gold)}
+  button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+  main{padding:14px;max-width:1100px;margin:0 auto}
+  h2{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+  h2::before{content:"";width:22px;height:1px;background:var(--gold)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+  .card{border:1px solid var(--line);background:#fff;border-radius:2px;overflow:hidden}
+  .card img{width:100%;height:120px;object-fit:cover;display:block;background:#eee}
+  .card .f{padding:8px;display:grid;gap:5px}
+  input,select{font:inherit;width:100%;padding:5px 6px;border:1px solid var(--line);border-radius:2px;background:#fcfbf8}
+  input:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px}
+  .n{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}
+  .n b{color:var(--ink);font-size:13px}
+  .n .sp{flex:1}
+  .n button{padding:3px 7px;font-size:12px}
+  .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+  .chk input{width:auto}
+  .vid{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+  .vid input{flex:1 1 220px}
+  .vid select{flex:0 0 110px}
+  .vid .n{flex:0 0 auto}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:2px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+  .toast.on{opacity:.95}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>갤러리 편집 <small style="font-size:11px;color:#6b665c;font-weight:400">tour-v3</small></h1>
+  <div class="bar">
+    <span id="status">불러오는 중…</span>
+    <button id="btnSaveGh" class="primary" type="button">GitHub에 저장</button>
+    <button id="btnDownload" type="button">JSON 내려받기</button>
+    <button id="btnToken" type="button">토큰</button>
+  </div>
+</header>
+<main>
+  <h2>사진 <small id="cntP" style="letter-spacing:0"></small></h2>
+  <div id="photos" class="grid"></div>
+  <button id="addPhoto" type="button" style="margin-top:10px">+ 사진 추가 (URL)</button>
+
+  <h2>영상 <small id="cntV" style="letter-spacing:0"></small></h2>
+  <div id="videos"></div>
+  <button id="addVideo" type="button">+ 유튜브 링크 추가</button>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+  var state = null, dirty = false;
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){ t.classList.remove('on'); }, 1800); }
+  function mark(){ dirty = true; }
+  function status(){
+    var p = state ? state.items.length : 0, v = state ? state.videos.length : 0;
+    $('status').textContent = state ? ('사진 ' + p + '장 · 영상 ' + v + '편' + (dirty ? ' · 수정됨 (저장 필요)' : ' · 서버와 동일')) : '불러오는 중…';
+    $('cntP').textContent = p ? '(' + p + ')' : '';
+    $('cntV').textContent = v ? '(' + v + ')' : '';
+  }
+  function ytPoster(id, type){ return 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + (type === 'video' ? '/hqdefault.jpg' : '/oardefault.jpg'); }
+
+  function renderPhotos(){
+    var wrap = $('photos'); wrap.replaceChildren();
+    state.items.forEach(function(it, i){
+      var card = document.createElement('div'); card.className = 'card';
+      var img = document.createElement('img'); img.src = it.src || ''; img.alt = ''; img.loading = 'lazy';
+      var f = document.createElement('div'); f.className = 'f';
+      var n = document.createElement('div'); n.className = 'n';
+      var nb = document.createElement('b'); nb.textContent = String(i + 1); var sp = document.createElement('span'); sp.className = 'sp'; n.append(nb, sp);
+      var up = document.createElement('button'); up.type = 'button'; up.textContent = '↑'; up.title = '위로';
+      up.onclick = function(){ if(i > 0){ swap(state.items, i, i - 1); mark(); renderPhotos(); } };
+      var dn = document.createElement('button'); dn.type = 'button'; dn.textContent = '↓'; dn.title = '아래로';
+      dn.onclick = function(){ if(i < state.items.length - 1){ swap(state.items, i, i + 1); mark(); renderPhotos(); } };
+      var del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.title = '삭제';
+      del.onclick = function(){ if(confirm((i + 1) + '번 사진을 삭제할까요?')){ state.items.splice(i, 1); mark(); renderPhotos(); status(); } };
+      n.append(up, dn, del);
+
+      var iKo = document.createElement('input'); iKo.value = it.name_ko || ''; iKo.placeholder = '이름 (한글)';
+      iKo.oninput = function(){ it.name_ko = iKo.value; mark(); status(); };
+      var iEn = document.createElement('input'); iEn.value = it.name_en || ''; iEn.placeholder = '이름 (영어)';
+      iEn.oninput = function(){ it.name_en = iEn.value; mark(); status(); };
+      var iTag = document.createElement('input'); iTag.value = it.tag || ''; iTag.placeholder = '태그';
+      iTag.oninput = function(){ it.tag = iTag.value; mark(); status(); };
+      var iSrc = document.createElement('input'); iSrc.value = it.src || ''; iSrc.placeholder = '이미지 URL';
+      iSrc.oninput = function(){ it.src = iSrc.value; img.src = iSrc.value; mark(); status(); };
+      var lbl = document.createElement('label'); lbl.className = 'chk';
+      var chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = !!it.tall;
+      chk.onchange = function(){ it.tall = chk.checked; mark(); status(); };
+      lbl.append(chk, document.createTextNode('tall (세로 사진)'));
+
+      f.append(n, iKo, iEn, iTag, iSrc, lbl);
+      card.append(img, f);
+      wrap.appendChild(card);
+    });
+  }
+  function swap(arr, a, b){ var t = arr[a]; arr[a] = arr[b]; arr[b] = t; }
+
+  function renderVideos(){
+    var wrap = $('videos'); wrap.replaceChildren();
+    state.videos.forEach(function(v, i){
+      var row = document.createElement('div'); row.className = 'vid';
+      var n = document.createElement('div'); n.className = 'n';
+      var nb2 = document.createElement('b'); nb2.textContent = String(i + 1); n.appendChild(nb2);
+      var up = document.createElement('button'); up.type = 'button'; up.textContent = '↑';
+      up.onclick = function(){ if(i > 0){ swap(state.videos, i, i - 1); mark(); renderVideos(); } };
+      var dn = document.createElement('button'); dn.type = 'button'; dn.textContent = '↓';
+      dn.onclick = function(){ if(i < state.videos.length - 1){ swap(state.videos, i, i + 1); mark(); renderVideos(); } };
+      var del = document.createElement('button'); del.type = 'button'; del.textContent = '✕';
+      del.onclick = function(){ if(confirm((i + 1) + '번 영상을 삭제할까요?')){ state.videos.splice(i, 1); mark(); renderVideos(); status(); } };
+      n.append(up, dn, del);
+      var iId = document.createElement('input'); iId.value = v.id || ''; iId.placeholder = 'YouTube ID';
+      iId.oninput = function(){ v.id = iId.value.trim(); v.poster = ytPoster(v.id, v.type); v.url = v.type === 'video' ? ('https://www.youtube.com/watch?v=' + v.id) : ('https://www.youtube.com/shorts/' + v.id); mark(); status(); };
+      var sel = document.createElement('select');
+      [['shorts', 'shorts (9:16)'], ['video', 'video (16:9)']].forEach(function(o){
+        var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if((v.type || 'shorts') === o[0]) op.selected = true; sel.appendChild(op);
+      });
+      sel.onchange = function(){ v.type = sel.value; v.poster = ytPoster(v.id, v.type); v.url = v.type === 'video' ? ('https://www.youtube.com/watch?v=' + v.id) : ('https://www.youtube.com/shorts/' + v.id); mark(); status(); };
+      var prev = document.createElement('a'); prev.href = v.url || '#'; prev.target = '_blank'; prev.rel = 'noopener'; prev.textContent = '↗'; prev.style.cssText = 'font-size:12px;color:#6b665c';
+      row.append(n, iId, sel, prev);
+      wrap.appendChild(row);
+    });
+  }
+
+  $('addPhoto').onclick = function(){
+    var url = prompt('사진 이미지 URL (https://…)');
+    if(!url) return;
+    state.items.push({ name_ko: '사진 ' + (state.items.length + 1), name_en: 'Photo ' + (state.items.length + 1), tag: '', tall: false, day_ko: '', day_en: '', src: url.trim() });
+    mark(); renderPhotos(); status();
+  };
+  $('addVideo').onclick = function(){
+    var url = prompt('유튜브 링크 (shorts 또는 watch)');
+    if(!url) return;
+    var m = url.match(/(?:shorts\/|watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    if(!m){ alert('유튜브 링크를 인식하지 못했어요'); return; }
+    var id = m[1], type = /shorts\//.test(url) ? 'shorts' : 'video';
+    state.videos.push({ id: id, type: type, poster: ytPoster(id, type), url: type === 'video' ? ('https://www.youtube.com/watch?v=' + id) : ('https://www.youtube.com/shorts/' + id) });
+    mark(); renderVideos(); status();
+  };
+
+  function b64(str){
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for(var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  $('btnDownload').onclick = function(){
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'gallery.json'; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
+  };
+  $('btnToken').onclick = function(){
+    var cur = localStorage.getItem('gh_tok') || '';
+    var t = prompt('GitHub 토큰 (repo: heesung2lee/resonate-curation, Contents write). 저장은 이 브라우저에만.', cur ? '••••' + cur.slice(-4) : '');
+    if(t === null) return;
+    if(t.trim() === '' ) return;
+    if(/^•/.test(t)) return;
+    localStorage.setItem('gh_tok', t.trim()); toast('토큰 저장됨');
+  };
+  $('btnSaveGh').onclick = async function(){
+    var tok = localStorage.getItem('gh_tok') || '';
+    if(!tok){ toast('먼저 [토큰] 버튼으로 GitHub 토큰을 넣어줘'); return; }
+    var path = 'tour-v3/gallery.json', api = 'https://api.github.com/repos/heesung2lee/resonate-curation/contents/' + path;
+    try{
+      status();
+      $('status').textContent = '저장 중…';
+      var r = await fetch(api + '?ref=main', { headers: { Authorization: 'token ' + tok } });
+      var meta = await r.json();
+      var body = { message: 'chore(gallery): 편집기에서 갤러리 수정', content: b64(JSON.stringify(state, null, 2)), branch: 'main' };
+      if(meta && meta.sha) body.sha = meta.sha;
+      var r2 = await fetch(api, { method: 'PUT', headers: { Authorization: 'token ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if(!r2.ok){ throw new Error('HTTP ' + r2.status + ' ' + (await r2.text()).slice(0, 200)); }
+      dirty = false; status(); toast('저장됨 — 1분 뒤 페이지에 반영');
+    }catch(e){ status(); alert('저장 실패: ' + e.message); }
+  };
+
+  fetch('gallery.json', { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(j){ state = j; if(!Array.isArray(state.items)) state.items = []; if(!Array.isArray(state.videos)) state.videos = []; renderPhotos(); renderVideos(); status(); })
+    .catch(function(e){ $('status').textContent = 'gallery.json 불러오기 실패: ' + e.message; });
+})();
+</script>
+</body>
+</html>

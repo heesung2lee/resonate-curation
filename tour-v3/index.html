@@ -616,7 +616,9 @@ sheet.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{ sheet.cl
 
 /* ── Gallery (live tour 갤러리 데이터 이식 · Atelier UI) ── */
 (function(){
-  const D = window.__GAL__; if(!D) return;
+  const D0 = window.__GAL__;
+  function initGal(D){
+  if(!D) return;
   const grid = document.getElementById('galGrid'); if(!grid) return;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const photos = D.items.map(it => ({type:'img', src:it.src, tall:it.tall}));
@@ -719,6 +721,9 @@ sheet.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{ sheet.cl
   lb.addEventListener('click', e => { if(e.target === lb) lb.close(); });
   lb.addEventListener('close', () => { media.replaceChildren(); });
   document.addEventListener('keydown', e => { if(!lb.open) return; if(e.key === 'Escape'){ e.preventDefault(); lb.close(); return; } if(e.key === 'ArrowLeft'){ e.preventDefault(); show(idx-1); } if(e.key === 'ArrowRight'){ e.preventDefault(); show(idx+1); } });
+
+  }
+  fetch('gallery.json',{cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ initGal((j && j.items && j.items.length) ? j : D0); }).catch(function(){ initGal(D0); });
 })();
 
 /* --- 2027-01-01 UX pass: reveal on scroll (250ms enter, reduced-motion safe) --- */
