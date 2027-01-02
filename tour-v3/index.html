@@ -621,8 +621,8 @@ sheet.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{ sheet.cl
   if(!D) return;
   const grid = document.getElementById('galGrid'); if(!grid) return;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const photos = D.items.map(it => ({type:'img', src:it.src, tall:it.tall}));
-  const videos = (D.videos||[]).slice();
+  const photos = D.items.filter(it => !it.hidden).map(it => ({type:'img', src:it.src, tall:it.tall}));
+  const videos = (D.videos||[]).filter(v => !v.hidden);
   for(let k=videos.length-1;k>0;k--){ const r=Math.floor(Math.random()*(k+1)); [videos[k],videos[r]]=[videos[r],videos[k]]; }
   const list = photos.slice();
   const vidIdx = videos.length ? list.length : -1;

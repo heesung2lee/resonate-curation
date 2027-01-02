@@ -19,15 +19,15 @@
   main{padding:14px;max-width:1100px;margin:0 auto}
   h2{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:20px 0 10px;display:flex;align-items:center;gap:8px}
   h2::before{content:"";width:22px;height:1px;background:var(--gold)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-  .card{border:1px solid var(--line);background:#fff;border-radius:2px;overflow:hidden;position:relative}
-  .card img{width:100%;height:110px;object-fit:cover;display:block;background:#eee}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .card{border:1px solid var(--line);background:#fff;border-radius:2px;overflow:hidden;position:relative;transition:border-color .15s}
+  .card img{width:100%;height:130px;object-fit:cover;display:block;background:#eee;transition:opacity .15s}
+  .card.off{border-color:#d9d4c7}
+  .card.off img{opacity:.28}
   .ctl{display:flex;align-items:center;gap:4px;padding:6px}
   .ctl b{flex:1;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
   .ctl button{padding:4px 9px;font-size:13px;line-height:1.2}
-  .vid{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:2px;padding:6px 8px;margin-bottom:6px}
-  .vid b{flex:1;font-size:14px;font-variant-numeric:tabular-nums}
-  .vid span{flex:2;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ctl input{width:18px;height:18px;accent-color:#002967;margin:0 2px 0 0;cursor:pointer}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:2px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
   .toast.on{opacity:.95}
   @media (prefers-reduced-motion: reduce){*{transition:none!important}}
@@ -46,8 +46,8 @@
   <h2>사진</h2>
   <div id="photos" class="grid"></div>
   <h2>영상</h2>
-  <div id="videos"></div>
-  <button id="addVideo" type="button">+ 유튜브 링크</button>
+  <div id="videos" class="grid"></div>
+  <button id="addVideo" type="button" style="margin-top:10px">+ 유튜브 링크</button>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -56,23 +56,31 @@
   var $ = function(id){ return document.getElementById(id); };
   function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){ t.classList.remove('on'); }, 1800); }
   function status(){
-    $('status').textContent = state ? ('사진 ' + state.items.length + ' · 영상 ' + state.videos.length + (dirty ? ' · 저장 필요' : '')) : '불러오는 중…';
+    if(!state){ $('status').textContent='불러오는 중…'; return; }
+    var onP = state.items.filter(function(it){ return !it.hidden; }).length;
+    var onV = state.videos.filter(function(v){ return !v.hidden; }).length;
+    $('status').textContent = '사진 ' + onP + '/' + state.items.length + ' · 영상 ' + onV + '/' + state.videos.length + (dirty ? ' · 저장 필요' : '');
   }
   function swap(arr, a, b){ var t = arr[a]; arr[a] = arr[b]; arr[b] = t; }
   function btn(txt, title, fn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = title; b.onclick = fn; return b; }
-
+  function ctlRow(i, n, onToggle, isOn, onUp, onDn){
+    var ctl = document.createElement('div'); ctl.className = 'ctl';
+    var chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = isOn; chk.title = '선택 (해제하면 사이트에서 숨김)';
+    chk.onchange = function(){ onToggle(chk.checked); };
+    var num = document.createElement('b'); num.textContent = String(n);
+    ctl.append(chk, btn('↑', '위로', onUp), num, btn('↓', '아래로', onDn));
+    return ctl;
+  }
   function renderPhotos(){
     var wrap = $('photos'); wrap.replaceChildren();
     state.items.forEach(function(it, i){
-      var card = document.createElement('div'); card.className = 'card';
+      var card = document.createElement('div'); card.className = 'card' + (it.hidden ? ' off' : '');
       var img = document.createElement('img'); img.src = it.src || ''; img.alt = ''; img.loading = 'lazy';
-      var ctl = document.createElement('div'); ctl.className = 'ctl';
-      var num = document.createElement('b'); num.textContent = String(i + 1);
-      ctl.append(
-        btn('↑', '위로', function(){ if(i > 0){ swap(state.items, i, i - 1); dirty = true; renderPhotos(); status(); } }),
-        num,
-        btn('↓', '아래로', function(){ if(i < state.items.length - 1){ swap(state.items, i, i + 1); dirty = true; renderPhotos(); status(); } }),
-        btn('✕', '삭제', function(){ if(confirm((i + 1) + '번 삭제?')){ state.items.splice(i, 1); dirty = true; renderPhotos(); status(); } })
+      var ctl = ctlRow(i, i + 1,
+        function(on){ if(on) delete it.hidden; else it.hidden = true; card.classList.toggle('off', !on); dirty = true; status(); },
+        !it.hidden,
+        function(){ if(i > 0){ swap(state.items, i, i - 1); dirty = true; renderPhotos(); status(); } },
+        function(){ if(i < state.items.length - 1){ swap(state.items, i, i + 1); dirty = true; renderPhotos(); status(); } }
       );
       card.append(img, ctl);
       wrap.appendChild(card);
@@ -81,21 +89,17 @@
   function renderVideos(){
     var wrap = $('videos'); wrap.replaceChildren();
     state.videos.forEach(function(v, i){
-      var row = document.createElement('div'); row.className = 'vid';
-      var num = document.createElement('b'); num.textContent = String(i + 1);
-      var th = document.createElement('img'); th.alt = ''; th.loading = 'lazy';
-      th.src = v.poster || ('https://i.ytimg.com/vi/' + encodeURIComponent(v.id || '') + (v.type === 'video' ? '/hqdefault.jpg' : '/oardefault.jpg'));
-      th.style.cssText = 'width:auto;height:' + (v.type === 'video' ? '32px' : '64px') + ';max-width:112px;object-fit:cover;background:#eee;border-radius:2px;flex:0 0 auto';
-      var txt = document.createElement('span'); txt.textContent = '[' + (v.type || 'shorts') + '] ' + (v.id || '');
-      row.append(
-        btn('↑', '위로', function(){ if(i > 0){ swap(state.videos, i, i - 1); dirty = true; renderVideos(); status(); } }),
-        num,
-        btn('↓', '아래로', function(){ if(i < state.videos.length - 1){ swap(state.videos, i, i + 1); dirty = true; renderVideos(); status(); } }),
-        btn('✕', '삭제', function(){ if(confirm((i + 1) + '번 영상 삭제?')){ state.videos.splice(i, 1); dirty = true; renderVideos(); status(); } }),
-        th,
-        txt
+      var card = document.createElement('div'); card.className = 'card' + (v.hidden ? ' off' : '');
+      var img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
+      img.src = v.poster || ('https://i.ytimg.com/vi/' + encodeURIComponent(v.id || '') + (v.type === 'video' ? '/hqdefault.jpg' : '/oardefault.jpg'));
+      var ctl = ctlRow(i, i + 1,
+        function(on){ if(on) delete v.hidden; else v.hidden = true; card.classList.toggle('off', !on); dirty = true; status(); },
+        !v.hidden,
+        function(){ if(i > 0){ swap(state.videos, i, i - 1); dirty = true; renderVideos(); status(); } },
+        function(){ if(i < state.videos.length - 1){ swap(state.videos, i, i + 1); dirty = true; renderVideos(); status(); } }
       );
-      wrap.appendChild(row);
+      card.append(img, ctl);
+      wrap.appendChild(card);
     });
   }
   $('addVideo').onclick = function(){
@@ -131,7 +135,7 @@
       if(meta && meta.sha) body.sha = meta.sha;
       var r2 = await fetch(api, { method: 'PUT', headers: { Authorization: 'token ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if(!r2.ok){ throw new Error('HTTP ' + r2.status + ' ' + (await r2.text()).slice(0, 200)); }
-      dirty = false; status(); toast('저장됨 — 1분 뒤 페이지 반영');
+      dirty = false; status(); toast('저장됨 — 잠시 후 페이지 반영');
     }catch(err){ status(); alert('저장 실패: ' + err.message); }
   };
 
