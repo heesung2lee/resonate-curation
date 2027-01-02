@@ -39,7 +39,6 @@
   <div class="bar">
     <span id="status">불러오는 중…</span>
     <button id="btnSaveGh" class="primary" type="button">저장</button>
-    <button id="btnToken" type="button">토큰</button>
   </div>
 </header>
 <main>
@@ -112,34 +111,24 @@
     dirty = true; renderVideos(); status();
   };
 
-  function b64(str){
-    var bytes = new TextEncoder().encode(str), bin = '';
-    for(var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
-  }
-  $('btnToken').onclick = function(){
-    var cur = localStorage.getItem('gh_tok') || '';
-    var t = prompt('GitHub 토큰 (resonate-curation, Contents write)', cur ? '••••' + cur.slice(-4) : '');
-    if(t === null || t.trim() === '' || /^•/.test(t)) return;
-    localStorage.setItem('gh_tok', t.trim()); toast('토큰 저장됨');
-  };
+  var API = 'https://untainted-talon-nervous.ngrok-free.dev';
+  var NG = 'ngrok-skip-browser-warning';
   $('btnSaveGh').onclick = async function(){
-    var tok = localStorage.getItem('gh_tok') || '';
-    if(!tok){ toast('먼저 [토큰] 버튼으로 토큰 입력'); return; }
-    var path = 'tour-v3/gallery.json', api = 'https://api.github.com/repos/heesung2lee/resonate-curation/contents/' + path;
     try{
       status(); $('status').textContent = '저장 중…';
-      var r = await fetch(api + '?ref=main', { headers: { Authorization: 'token ' + tok } });
-      var meta = await r.json();
-      var body = { message: 'chore(gallery): 편집기에서 갤러리 수정', content: b64(JSON.stringify(state, null, 2)), branch: 'main' };
-      if(meta && meta.sha) body.sha = meta.sha;
-      var r2 = await fetch(api, { method: 'PUT', headers: { Authorization: 'token ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if(!r2.ok){ throw new Error('HTTP ' + r2.status + ' ' + (await r2.text()).slice(0, 200)); }
-      dirty = false; status(); toast('저장됨 — 잠시 후 페이지 반영');
+      var r = await fetch(API + '/gallery/save', { method: 'POST', headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1' }, body: JSON.stringify({ items: state.items, videos: state.videos }) });
+      var j = await r.json().catch(function(){ return {}; });
+      if(!r.ok || !j.ok){ throw new Error(j.error || ('HTTP ' + r.status)); }
+      dirty = false; status(); toast('저장됨 — 1분 뒤 페이지 반영');
     }catch(err){ status(); alert('저장 실패: ' + err.message); }
   };
 
-  fetch('gallery.json', { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  function loadJson(){
+    return fetch(API + '/gallery/data', { cache: 'no-store', headers: (function(){ var h = {}; h[NG] = '1'; return h; })() })
+      .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+      .then(function(j){ if(j && j.items) return j; return fetch('gallery.json', { cache: 'no-store' }).then(function(r){ return r.json(); }); });
+  }
+  loadJson()
     .then(function(j){ state = j; if(!Array.isArray(state.items)) state.items = []; if(!Array.isArray(state.videos)) state.videos = []; renderPhotos(); renderVideos(); status(); })
     .catch(function(err){ $('status').textContent = '불러오기 실패: ' + err.message; });
 })();
