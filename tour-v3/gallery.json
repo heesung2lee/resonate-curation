@@ -328,7 +328,8 @@
       "tall": false,
       "day_ko": "StBarbara",
       "day_en": "StBarbara",
-      "src": "https://www.resonatetour.com/sp10.webp"
+      "src": "https://www.resonatetour.com/sp10.webp",
+      "hidden": true
     },
     {
       "name_ko": "SP 그린 ⑪",
