@@ -25,7 +25,8 @@
       "tall": false,
       "day_ko": "Alisal",
       "day_en": "Alisal",
-      "src": "https://www.resonatetour.com/arr3.webp"
+      "src": "https://www.resonatetour.com/arr3.webp",
+      "hidden": true
     },
     {
       "name_ko": "알리살 그린 ④",
