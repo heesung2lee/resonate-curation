@@ -19,14 +19,14 @@
   main{padding:14px;max-width:1100px;margin:0 auto}
   h2{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:20px 0 10px;display:flex;align-items:center;gap:8px}
   h2::before{content:"";width:22px;height:1px;background:var(--gold)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:10px}
   .card{border:1px solid var(--line);background:#fff;border-radius:2px;overflow:hidden;position:relative;transition:border-color .15s}
   .card img{width:100%;height:130px;object-fit:cover;display:block;background:#eee;transition:opacity .15s}
   .card.off{border-color:#d9d4c7}
   .card.off img{opacity:.28}
   .ctl{display:flex;align-items:center;gap:4px;padding:6px}
   .ctl b{flex:1;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
-  .ctl button{padding:4px 9px;font-size:13px;line-height:1.2}
+  .ctl button{padding:4px 6px;font-size:13px;line-height:1.2}
   .ctl input{width:18px;height:18px;accent-color:#002967;margin:0 2px 0 0;cursor:pointer}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:2px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
   .toast.on{opacity:.95}
@@ -62,12 +62,12 @@
   }
   function swap(arr, a, b){ var t = arr[a]; arr[a] = arr[b]; arr[b] = t; }
   function btn(txt, title, fn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = title; b.onclick = fn; return b; }
-  function ctlRow(i, n, onToggle, isOn, onUp, onDn){
+  function ctlRow(i, n, onToggle, isOn, onUp, onDn, onDel){
     var ctl = document.createElement('div'); ctl.className = 'ctl';
     var chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = isOn; chk.title = '선택 (해제하면 사이트에서 숨김)';
     chk.onchange = function(){ onToggle(chk.checked); };
     var num = document.createElement('b'); num.textContent = String(n);
-    ctl.append(chk, btn('↑', '위로', onUp), num, btn('↓', '아래로', onDn));
+    ctl.append(chk, btn('↑', '위로', onUp), num, btn('↓', '아래로', onDn), btn('✕', '삭제', onDel));
     return ctl;
   }
   function renderPhotos(){
@@ -79,7 +79,8 @@
         function(on){ if(on) delete it.hidden; else it.hidden = true; card.classList.toggle('off', !on); dirty = true; status(); },
         !it.hidden,
         function(){ if(i > 0){ swap(state.items, i, i - 1); dirty = true; renderPhotos(); status(); } },
-        function(){ if(i < state.items.length - 1){ swap(state.items, i, i + 1); dirty = true; renderPhotos(); status(); } }
+        function(){ if(i < state.items.length - 1){ swap(state.items, i, i + 1); dirty = true; renderPhotos(); status(); } },
+        function(){ if(confirm((i + 1) + '번 사진을 삭제할까요?')){ state.items.splice(i, 1); dirty = true; renderPhotos(); status(); } }
       );
       card.append(img, ctl);
       wrap.appendChild(card);
@@ -95,7 +96,8 @@
         function(on){ if(on) delete v.hidden; else v.hidden = true; card.classList.toggle('off', !on); dirty = true; status(); },
         !v.hidden,
         function(){ if(i > 0){ swap(state.videos, i, i - 1); dirty = true; renderVideos(); status(); } },
-        function(){ if(i < state.videos.length - 1){ swap(state.videos, i, i + 1); dirty = true; renderVideos(); status(); } }
+        function(){ if(i < state.videos.length - 1){ swap(state.videos, i, i + 1); dirty = true; renderVideos(); status(); } },
+        function(){ if(confirm((i + 1) + '번 영상을 삭제할까요?')){ state.videos.splice(i, 1); dirty = true; renderVideos(); status(); } }
       );
       card.append(img, ctl);
       wrap.appendChild(card);
