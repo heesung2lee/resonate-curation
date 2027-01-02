@@ -83,12 +83,16 @@
     state.videos.forEach(function(v, i){
       var row = document.createElement('div'); row.className = 'vid';
       var num = document.createElement('b'); num.textContent = String(i + 1);
+      var th = document.createElement('img'); th.alt = ''; th.loading = 'lazy';
+      th.src = v.poster || ('https://i.ytimg.com/vi/' + encodeURIComponent(v.id || '') + (v.type === 'video' ? '/hqdefault.jpg' : '/oardefault.jpg'));
+      th.style.cssText = 'width:auto;height:' + (v.type === 'video' ? '32px' : '64px') + ';max-width:112px;object-fit:cover;background:#eee;border-radius:2px;flex:0 0 auto';
       var txt = document.createElement('span'); txt.textContent = '[' + (v.type || 'shorts') + '] ' + (v.id || '');
       row.append(
         btn('↑', '위로', function(){ if(i > 0){ swap(state.videos, i, i - 1); dirty = true; renderVideos(); status(); } }),
         num,
         btn('↓', '아래로', function(){ if(i < state.videos.length - 1){ swap(state.videos, i, i + 1); dirty = true; renderVideos(); status(); } }),
         btn('✕', '삭제', function(){ if(confirm((i + 1) + '번 영상 삭제?')){ state.videos.splice(i, 1); dirty = true; renderVideos(); status(); } }),
+        th,
         txt
       );
       wrap.appendChild(row);
